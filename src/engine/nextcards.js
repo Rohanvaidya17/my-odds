@@ -64,14 +64,14 @@ export function flopOdds(hero) {
   const p = (x) => x / n.total;
   const rows = [];
   if (pocketPair) {
-    rows.push({ label: 'Set or better (three of a kind+)', p: p(n.setPlus) });
+    rows.push({ label: 'Three of a kind or better', p: p(n.setPlus) });
   } else {
-    rows.push({ label: 'Pair or better with your cards', p: p(n.pairPlus) });
+    rows.push({ label: 'A pair or better with your cards', p: p(n.pairPlus) });
     rows.push({ label: 'Two pair or better', p: p(n.twoPairPlus) });
-    rows.push({ label: 'Trips or better', p: p(n.setPlus) });
+    rows.push({ label: 'Three of a kind or better', p: p(n.setPlus) });
   }
-  if (suited) rows.push({ label: 'Flush draw (4 of your suit)', p: p(n.flushDraw) }, { label: 'Flush', p: p(n.flush) });
-  rows.push({ label: 'Straight draw (incl. gutshots)', p: p(n.straightDraw) }, { label: 'Straight', p: p(n.straight) });
+  if (suited) rows.push({ label: 'Close to a flush (4 cards of your suit)', p: p(n.flushDraw) }, { label: 'A flush', p: p(n.flush) });
+  rows.push({ label: 'Close to a straight (4 of the 5 cards)', p: p(n.straightDraw) }, { label: 'A straight', p: p(n.straight) });
   rows.push({ label: 'Full house or better', p: p(n.monster) });
   return { flops: n.total, pocketPair, suited, rows };
 }

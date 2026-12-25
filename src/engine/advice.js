@@ -25,12 +25,12 @@ export function advise({ equity, opponents, pot, toCall }) {
       return {
         action: 'Bet', needed, strong, fair,
         size: bet || null,
-        why: `You win ${pct(equity)}, well above your fair share of ${pct(fair)}. Bet for value${bet ? ` (about ⅔ pot, ${bet})` : ''}.`,
+        why: `You win ${pct(equity)} of the time, way more than your fair share. Bet${bet ? ` about ${bet}` : ''} so worse hands pay you.`,
       };
     }
     return {
       action: 'Check', needed, strong, fair,
-      why: `You win ${pct(equity)}, not clearly ahead of your fair share of ${pct(fair)}. Check and see what they do.`,
+      why: `You win ${pct(equity)} of the time, which isn't clearly ahead. Check and see what they do.`,
     };
   }
 
@@ -38,20 +38,20 @@ export function advise({ equity, opponents, pot, toCall }) {
     const raiseTo = Math.round(toCall * 3);
     return {
       action: 'Raise', needed, strong, fair, size: raiseTo,
-      why: `You win ${pct(equity)} and only need ${pct(needed)}. Raise for value (about 3× their bet, to ${raiseTo}).`,
+      why: `You win ${pct(equity)} of the time and only need ${pct(needed)}. Raise to about 3 times their bet so they pay more.`,
     };
   }
   if (equity >= needed) {
     return {
       action: 'Call', needed, strong, fair,
-      why: `You win ${pct(equity)} and need ${pct(needed)} to call, so calling makes money over time.`,
+      why: `You win ${pct(equity)} of the time and need ${pct(needed)} for a call to pay off. Call.`,
     };
   }
   const close = needed - equity < 0.05;
   return {
     action: 'Fold', needed, strong, fair, close,
     why: close
-      ? `Close: you win ${pct(equity)} but need ${pct(needed)}. Call only if you expect to win more on later streets.`
-      : `You win ${pct(equity)} but need ${pct(needed)}. The price is too high.`,
+      ? `Close one: you win ${pct(equity)} of the time but need ${pct(needed)}. Fold, unless you think they'll pay you a lot more if you hit.`
+      : `You win only ${pct(equity)} of the time but need ${pct(needed)} to make the call worth it. The bet is too big for your hand.`,
   };
 }

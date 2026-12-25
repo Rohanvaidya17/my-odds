@@ -15,8 +15,8 @@ const STEPS = [
     tab: 'odds', title: 'Odds: your coach at the table',
     body: [
       '<b>Enter cards:</b> tap each card on the card keyboard, one tap per card. Your two cards go first, then the board as it\'s dealt. The bar at the top always shows your win % and the move. <b>Undo card</b> fixes a mistake, and <b>New hand</b> clears everything.',
-      '<b>Set the table:</b> tap the players in the hand (from your Players notes), or use the <b>−/+</b> for unknown players and pick how they play. Choose your seat, and before the flop tap what happened before you: folded, limpers, or a raise.',
-      '<b>Add the money:</b> the pot (including any bet) and how much you have to call. Leave "To call" empty if nobody has bet.',
+      '<b>Set the table:</b> tap the players in the hand (from your Players notes), or use the <b>−/+</b> for unknown players and pick how they play. Choose where you sit, and before the first 3 table cards, tap what happened before your turn.',
+      '<b>Did someone bet?</b> After the first 3 table cards, tap No bet, Small, Medium, Big or All in. No counting chips needed. (You can type exact chips if you want.)',
       '<b>Read the answer:</b> the big % is your chance to win. Under it is the move, with the exact amount to bet or raise and the reason why.',
       'After the flop, <b>"Right now you\'re ahead of…"</b> shows which of their likely hands beat you, and <b>"The next card…"</b> gives the odds for what comes next.',
     ],
@@ -24,16 +24,16 @@ const STEPS = [
   {
     tab: 'players', title: 'Players: remember how people play',
     body: [
-      'Add the people you play with. For each one, note <b>which hands they play</b> (from very tight to any two cards), <b>how they bet</b> (passive, normal or aggressive), and any notes, like "bluffs the river".',
-      'On the Odds tab, tap them under <b>In the hand</b>. The odds then use their style. A bet from a passive player is treated as strong.',
+      'Add the people you play with. For each one, note <b>how many hands they play</b>, <b>how they bet</b>, and anything else, like "bluffs a lot" or "only bets with good cards".',
+      'On the Odds tab, tap them under <b>In the hand</b>. The odds then use their style. When someone who rarely bets suddenly bets, the app takes it seriously.',
       'Only you can see your notes.',
     ],
   },
   {
     tab: 'preflop', title: 'Preflop: which hands to play',
     body: [
-      'Pick your table size and seat to see which starting hands to <b>raise</b> (red) and which to fold. Early seats play fewer hands, and the button plays the most.',
-      'Switch to <b>Facing a raise</b> to see which hands to re-raise, call, or fold. Your current hand is outlined. Tap any square to check that hand.',
+      'Pick how many players and where you sit to see which starting cards to <b>raise</b> with (red) and which to fold. Acting early means playing fewer hands; the dealer can play the most.',
+      'Tap <b>Someone raised</b> to see which hands to raise again, call, or fold. Tap any square to see that hand in plain words.',
     ],
   },
   {
@@ -63,6 +63,7 @@ const STEPS = [
 ];
 
 let i = 0;
+let returnTo = 'odds'; // tab to go back to when the tour closes
 
 function draw() {
   const s = STEPS[i];
@@ -76,6 +77,7 @@ function draw() {
 }
 
 export function openGuide(tab) {
+  returnTo = location.hash.slice(1) || 'odds';
   const k = tab ? STEPS.findIndex((s) => s.tab === tab) : 0;
   i = k >= 0 ? k : 0;
   $('guide').hidden = false;
@@ -88,6 +90,7 @@ function close() {
   $('guide').hidden = true;
   document.body.style.overflow = '';
   local.set('guide.seen', true);
+  if (location.hash.slice(1) !== returnTo) location.hash = returnTo;
 }
 
 export function initGuide() {

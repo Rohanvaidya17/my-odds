@@ -1,4 +1,4 @@
-import { HAND_CLASSES, classIndexOf, preflopSpot, postflopSpot, sizingSpot } from '../engine/index.js';
+import { HAND_CLASSES, classIndexOf, preflopSpot, postflopSpot, sizingSpot, plainHand } from '../engine/index.js';
 import { LESSONS } from './lessons.js';
 import { initPlay } from './play.js';
 import { cardFace } from '../ui/cardFace.js';
@@ -33,7 +33,7 @@ function next() {
   const kind = mode !== 'mix' ? mode : x < 0.35 ? 'pre' : x < 0.7 ? 'post' : 'size';
   spot = kind === 'pre' ? preflopSpot(score, app.tableSize) : kind === 'post' ? postflopSpot(score) : sizingSpot(score);
   answered = false;
-  const hand = HAND_CLASSES[classIndexOf(spot.hero[0], spot.hero[1])].name;
+  const hand = plainHand(HAND_CLASSES[classIndexOf(spot.hero[0], spot.hero[1])].name);
   $('tSpot').innerHTML = `
     <p class="prompt">${esc(spot.prompt)}</p>
     <div class="rowc"><span class="l">You</span>${cards(spot.hero)}<span class="meta" style="margin-inline-start:6px">${hand}</span></div>
@@ -65,7 +65,7 @@ function answer(choice) {
   const fb = $('tFb');
   fb.className = 'card ' + (ok ? 'ok' : 'no');
   fb.innerHTML = `<strong>${head}</strong><span>${esc(spot.why)}</span>` +
-    (spot.close ? `<span class="fine">${spot.type === 'sizing' ? 'Sizing is a range, not one number: the sizes marked green all count.' : 'This one is close, so either answer counts.'}</span>` : '');
+    (spot.close ? `<span class="fine">${spot.type === 'sizing' ? 'There\'s more than one good bet size here: all the green ones count.' : 'This one is close, so either answer counts.'}</span>` : '');
   fb.hidden = false;
   $('tNext').hidden = false;
   drawStats();

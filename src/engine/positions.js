@@ -6,22 +6,23 @@ import { HAND_CLASSES, topPercentRange } from './ranges.js';
  * points (tighter early, wider late), not solver output.
  */
 export const TABLES = {
+  // name: plain words for casual players; short: label for small buttons.
   9: [
-    { id: 'UTG', name: 'Under the gun', open: 10 },
-    { id: 'UTG1', name: 'UTG+1', open: 12 },
-    { id: 'MP', name: 'Middle', open: 14 },
-    { id: 'LJ', name: 'Lojack', open: 17 },
-    { id: 'HJ', name: 'Hijack', open: 21 },
-    { id: 'CO', name: 'Cutoff', open: 27 },
-    { id: 'BTN', name: 'Button', open: 42 },
-    { id: 'SB', name: 'Small blind', open: 36 },
+    { id: 'UTG', name: 'First to act', short: '1st to act', open: 10 },
+    { id: 'UTG1', name: 'Second to act', short: '2nd', open: 12 },
+    { id: 'MP', name: 'Third to act', short: '3rd', open: 14 },
+    { id: 'LJ', name: 'Middle of the table', short: 'Middle', open: 17 },
+    { id: 'HJ', name: 'Two seats right of the dealer', short: '2 before dealer', open: 21 },
+    { id: 'CO', name: 'Just right of the dealer', short: 'Before dealer', open: 27 },
+    { id: 'BTN', name: 'Dealer (acts last)', short: 'Dealer', open: 42 },
+    { id: 'SB', name: 'Small blind', short: 'Small blind', open: 36 },
   ],
   6: [
-    { id: 'LJ', name: 'Lojack (first to act)', open: 17 },
-    { id: 'HJ', name: 'Hijack', open: 21 },
-    { id: 'CO', name: 'Cutoff', open: 27 },
-    { id: 'BTN', name: 'Button', open: 42 },
-    { id: 'SB', name: 'Small blind', open: 36 },
+    { id: 'LJ', name: 'First to act', short: '1st to act', open: 17 },
+    { id: 'HJ', name: 'Second to act', short: '2nd', open: 21 },
+    { id: 'CO', name: 'Just right of the dealer', short: 'Before dealer', open: 27 },
+    { id: 'BTN', name: 'Dealer (acts last)', short: 'Dealer', open: 42 },
+    { id: 'SB', name: 'Small blind', short: 'Small blind', open: 36 },
   ],
 };
 

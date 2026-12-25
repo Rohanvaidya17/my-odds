@@ -1,11 +1,11 @@
-import { HAND_CLASSES, TABLES, VS_RAISE, classIndexOf } from '../engine/index.js';
+import { HAND_CLASSES, TABLES, VS_RAISE, classIndexOf, plainHand } from '../engine/index.js';
 import { $, app, local, on, emit } from './app.js';
 import { getScore } from './ranking.js';
 import { chartAction, seatName } from './odds.js';
 
 let sit = 'open';
 let tapped = null;
-const LABEL = { raise: 'Raise', fold: 'Fold', call: 'Call', '3bet': 'Re-raise', check: 'Check' };
+const LABEL = { raise: 'Raise', fold: 'Fold', call: 'Call', '3bet': 'Raise again', check: 'Check' };
 const CLS = { raise: 'raise', '3bet': 'tb', call: 'call', fold: '', check: '' };
 
 function myClass() {
@@ -19,7 +19,7 @@ function draw() {
   const seats = TABLES[app.tableSize];
   if (sit === 'open' && !seats.some((s) => s.id === app.seat)) app.seat = 'BTN';
   $('fSeat').innerHTML = (sit === 'open' ? seats : [...seats, { id: 'BB', name: 'Big blind' }])
-    .map((s) => `<button data-seat="${s.id}" class="${s.id === app.seat ? 'on' : ''}" title="${s.name}">${s.id === 'UTG1' ? 'UTG+1' : s.id}</button>`).join('');
+    .map((s) => `<button data-seat="${s.id}" class="${s.id === app.seat ? 'on' : ''}" title="${s.name}">${s.short || s.name}</button>`).join('');
   $('fSeat').hidden = sit === 'raise';
 
   if (!getScore()) {
@@ -31,19 +31,19 @@ function draw() {
   const me = myClass();
   const seat = seats.find((s) => s.id === app.seat);
   const head = sit === 'raise'
-    ? `<b>Facing a raise</b><span>Re-raise the top ${VS_RAISE.threeBet}% of hands, call the next ${VS_RAISE.call - VS_RAISE.threeBet}%, fold the rest.</span>`
-    : `<b>${seatName(app.seat)}: open ${seat ? seat.open : 0}% of hands</b><span>When everyone before you folds, raise these and fold the rest.</span>`;
+    ? `<b>Someone raised</b><span>Raise again with the very best hands (dark red), call with the next best (white), and fold the rest.</span>`
+    : `<b>${seatName(app.seat)}: play about ${Math.max(1, Math.round((seat ? seat.open : 0) / 10))} in 10 hands</b><span>When everyone before you folds, raise with the red hands and fold the rest.</span>`;
   const focus = tapped ?? me;
   const line = focus !== null
-    ? `<span>${focus === me && tapped === null ? 'Your hand' : 'Tapped'}: <b style="font-size:17px">${HAND_CLASSES[focus].name} → ${LABEL[acts[focus]]}</b></span>`
+    ? `<span>${focus === me && tapped === null ? 'Your hand' : 'You tapped'}: <b style="font-size:17px">${plainHand(HAND_CLASSES[focus].name)} → ${LABEL[acts[focus]]}</b></span>`
     : '';
   $('fSum').innerHTML = head + line;
   $('fGrid').innerHTML = HAND_CLASSES.map((c, i) =>
     `<button data-i="${i}" class="${CLS[acts[i]]}${i === me ? ' me' : ''}" aria-label="${c.name}: ${LABEL[acts[i]]}">${c.name.replace(/[so]$/, '')}</button>`).join('');
   const n = (a) => acts.filter((x) => x === a).length;
   $('fLeg').innerHTML = sit === 'raise'
-    ? `<span><i style="background:#8e1a12"></i>Re-raise ${n('3bet')}</span><span><i style="background:var(--card)"></i>Call ${n('call')}</span><span><i style="background:#123f30"></i>Fold ${n('fold')}</span><span>Suited above the diagonal</span>`
-    : `<span><i style="background:var(--red)"></i>Raise ${n('raise')} hand types</span><span><i style="background:#123f30"></i>Fold</span><span>Suited above the diagonal</span>`;
+    ? `<span><i style="background:#8e1a12"></i>Raise again</span><span><i style="background:var(--card)"></i>Call</span><span><i style="background:#123f30"></i>Fold</span>`
+    : `<span><i style="background:var(--red)"></i>Raise</span><span><i style="background:#123f30"></i>Fold</span>`;
 }
 
 export function initPreflop() {

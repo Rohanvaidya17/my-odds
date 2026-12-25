@@ -1,7 +1,7 @@
 import {
   RANKS, SUIT_SYMBOLS, CATEGORIES, HAND_CLASSES, TABLES,
   evaluate, createEquityRun, countOuts, advise, openChart, vsRaiseChart, classIndexOf,
-  rangeBreakdown, ALL_COMBOS, PLURAL, betPlan, openSize, raiseSize, boardTexture,
+  rangeBreakdown, ALL_COMBOS, PLURAL, betPlan, openSize, raiseSize, boardTexture, plainHand, plainHandShort,
   flopOdds, nextCardOdds, SUIT_SYMBOLS as SYM,
 } from '../engine/index.js';
 import { cardFace } from '../ui/cardFace.js';
@@ -15,9 +15,18 @@ let active = 0;
 let others = local.get('opp', 1);
 let before = 'fold'; // preflop: 'fold' | 'limp1' | 'limp2' | 'raise'
 let lastBeat = null; // rangeBreakdown for the current board
+let betF = 0;        // their bet as a share of the pot: 0 none, .33 small, .5 medium, 1 big, 2 all in
+
+/** Pot and call: exact chips if entered, otherwise worked out from the bet size buttons. */
+function money() {
+  const pot = +$('qPot').value || 0, call = +$('qCall').value || 0;
+  if (pot > 0 || call > 0) return { pot, toCall: call, exact: true };
+  const base = 100, bet = Math.round(base * betF);
+  return { pot: base + bet, toCall: bet, exact: false };
+}
 const picked = new Set(); // player ids in this hand
 
-const ACT = { raise: 'Raise', fold: 'Fold', call: 'Call', '3bet': 'Re-raise', check: 'Check' };
+const ACT = { raise: 'Raise', fold: 'Fold', call: 'Call', '3bet': 'Raise again', check: 'Check' };
 const seats = () => [...TABLES[app.tableSize], { id: 'BB', name: 'Big blind' }];
 export const seatName = (id) => (seats().find((s) => s.id === id) || {}).name || id;
 
@@ -52,7 +61,9 @@ function drawCards() {
     const off = u.has(c) && !mine;
     return `<button data-c="${c}" class="k s${st}${mine ? ' sel' : ''}" ${off ? 'disabled' : ''} aria-label="${RANKS[c >> 2]} of ${['spades', 'hearts', 'diamonds', 'clubs'][st]}">${RANKS[c >> 2] === 'T' ? '10' : RANKS[c >> 2]}<i>${SUIT_SYMBOLS[st]}</i></button>`;
   }).join('')).join('');
-  $('preBox').hidden = cards.slice(2).some((c) => c !== null);
+  const postflop = cards.slice(2).some((c) => c !== null);
+  $('preBox').hidden = postflop;
+  $('qBetSize').hidden = !postflop;
 }
 
 function drawWho() {
@@ -136,7 +147,7 @@ function run() {
   const board = cards.slice(2).filter((c) => c !== null);
   if (hero.length < 2) return show('Tap your two cards');
   if (board.length === 1 || board.length === 2) return show('Add the rest of the flop');
-  const toCall = +$('qCall').value || 0;
+  const { toCall } = money();
   const { plan, notes } = seatPlan(toCall > 0);
   if (!plan.length) return show('Add at least one opponent');
 
@@ -168,13 +179,14 @@ function drawBeat(hero, board, combos, pctRange, opp) {
   const who = first ? esc(first.name) + '’s' : opp > 1 ? 'the first opponent’s' : 'their';
   const p = (x) => Math.round(x * 100) + '%';
   const groups = b.beatenBy.slice(0, 4).map((g) => {
-    const shown = g.hands.slice(0, 6).join(' ');
-    const more = g.hands.length > 6 ? ` +${g.hands.length - 6}` : '';
+    const names = [...new Set(g.hands.map(plainHandShort))];
+    const shown = names.slice(0, 4).join(', ');
+    const more = names.length > 4 ? ` +${names.length - 4} more` : '';
     return `<div class="grp"><span>${cap(PLURAL[g.category] || g.category)}</span><code>${shown}${more}</code><em>${p(g.combos / (b.total || 1))}</em></div>`;
   }).join('');
-  box.innerHTML = `<div class="head">Right now you're ahead of <b>${p(b.ahead)}</b> of ${who} likely hands${pctRange < 100 ? ` (top ${pctRange}%)` : ''}.</div>
+  box.innerHTML = `<div class="head">Right now you beat <b>${p(b.ahead)}</b> of the hands ${who === 'their' ? 'they' : who.replace(/’s$/, '')} might have.</div>
     <div class="barx" aria-hidden="true"><i class="a" style="width:${b.ahead * 100}%"></i><i class="t" style="width:${b.tie * 100}%"></i><i class="b" style="width:${b.behind * 100}%"></i></div>
-    ${b.beatenBy.length ? `<span class="fine" style="margin:0">Hands that beat you now${board.length < 5 ? ' (more cards can change this)' : ''}:</span>${groups}` : '<span class="fine" style="margin:0">Nothing they play beats you right now.</span>'}`;
+    ${b.beatenBy.length ? `<span class="fine" style="margin:0">Hands that would beat you right now${board.length < 5 ? ' (the next cards can change this)' : ''}:</span>${groups}` : '<span class="fine" style="margin:0">None of the hands they might have beats you right now.</span>'}`;
   box.hidden = false;
 }
 
@@ -186,12 +198,12 @@ function drawNext(hero, board) {
   if (board.length === 0) {
     const key = hero.join(',');
     if (flopMemo.key !== key) flopMemo = { key, v: flopOdds(hero) };
-    box.innerHTML = `<div class="head">On the flop, you'll hit…</div>${flopMemo.v.rows.map((r) => row(r.label, r.p)).join('')}
+    box.innerHTML = `<div class="head">When the first 3 table cards come, your chance of…</div>${flopMemo.v.rows.map((r) => row(r.label, r.p)).join('')}
       <span class="fine" style="margin:0">Counted over all ${flopMemo.v.flops.toLocaleString()} possible flops.</span>`;
   } else if (board.length < 5) {
     const n = nextCardOdds(hero, board);
-    box.innerHTML = `<div class="head">The next card…</div>${row('Helps your hand', n.improve)}${row('Pairs the board', n.pairsBoard)}${row('Is an overcard to the board', n.overcard)}${n.flushOnBoard ? row('Puts 3 of a suit on board', n.flushOnBoard) : ''}
-      <div class="suits">${n.bySuit.map((x, s) => `<span style="color:${s === 1 || s === 2 ? '#ff8a80' : 'inherit'}">${SYM[s]} ${Math.round(x * 100)}%</span>`).join('')}</div>
+    box.innerHTML = `<div class="head">The next card…</div>${row('Makes your hand better', n.improve)}${row('Matches a card on the table', n.pairsBoard)}${row('Is higher than every table card', n.overcard)}${n.flushOnBoard ? row('Makes 3 of one suit on the table', n.flushOnBoard) : ''}
+      <div class="suits">${n.bySuit.map((x, s) => `<span style="color:${['inherit', '#ff8a80', '#7fb0ff', '#7fe0ae'][s]}">${SYM[s]} ${Math.round(x * 100)}%</span>`).join('')}</div>
       <span class="fine" style="margin:0">Out of the ${n.unseen} cards you can't see.</span>`;
   } else { box.hidden = true; return; }
   box.insertAdjacentHTML('beforeend', '<span class="fine" style="margin:0">Every hand is a fresh shuffle, so earlier hands don\'t change these odds. Only the cards you can see right now do.</span>');
@@ -199,49 +211,56 @@ function drawNext(hero, board) {
 }
 
 function render(hero, board, r, opp, pending, notes) {
-  const pot = +$('qPot').value || 0, toCall = +$('qCall').value || 0;
+  const m = money();
+  const pot = m.pot, toCall = m.toCall;
   $('qEq').textContent = Math.round(r.equity * 100) + '%';
-  $('qEqL').textContent = `to win vs ${opp} opponent${opp > 1 ? 's' : ''}${pending ? ' (ranking hands…)' : ''}`;
+  $('qEqL').textContent = `chance to win against ${opp} other player${opp > 1 ? 's' : ''}`;
 
   let action, why, size = '';
   const ci = classIndexOf(hero[0], hero[1]);
   const chart = !board.length ? chartAction(ci, app.seat, before) : null;
   if (chart) {
     action = ACT[chart];
-    const hand = HAND_CLASSES[ci].name, seat = seatName(app.seat);
+    const hand = plainHand(HAND_CLASSES[ci].name);
+    const seat = (TABLES[app.tableSize].find((x) => x.id === app.seat) || { short: 'big blind' }).short;
     const limpers = before === 'limp1' ? 1 : before === 'limp2' ? 2 : 0;
     const late = ['CO', 'BTN'].includes(app.seat);
     if (before === 'raise') {
       const rr = openSize({ raised: true, raiseTo: 3, inPosition: late });
-      why = chart === '3bet' ? `${hand} is strong enough to re-raise. ${rr.why}` : chart === 'call' ? `${hand} is good enough to call a raise, not to re-raise.` : `${hand} is too weak to continue against a raise.`;
+      why = chart === '3bet' ? `${hand} is one of the best hands. ${rr.why}` : chart === 'call' ? `${hand} is good enough to call the raise, but not to raise again.` : `${hand} isn't strong enough when someone has raised. Fold and save your chips.`;
     } else if (limpers) {
       const o = openSize({ limpers });
-      why = chart === 'raise' ? `${hand} is strong enough to raise over the limp${limpers > 1 ? 's' : ''}. ${o.why} Limpers usually have weak hands, so punish them.`
-        : app.seat === 'BB' ? `${hand} isn't worth raising over the limp${limpers > 1 ? 's' : ''}. Check and see the flop for free.`
-        : `${hand} isn't strong enough to raise over limpers. Fold. Limping behind with it loses money over time, except with small pairs and suited connectors in cheap games.`;
+      why = chart === 'raise' ? `${hand} is strong enough to raise. ${o.why} Players who just call usually have weak hands.`
+        : app.seat === 'BB' ? `${hand} isn't worth raising. Check and see the next cards for free.`
+        : `${hand} isn't strong enough here. Fold it. (Small pairs and same-suit cards in a row are fine to call with in cheap, friendly games.)`;
       if (chart === 'fold' && app.seat === 'BB') action = 'Check';
-      if (chart === 'raise') size = ` to ${o.bb} BB`;
+      if (chart === 'raise') size = ` (${o.bb}× big blind)`;
     } else {
       const o = openSize();
-      why = chart === 'raise' ? `${hand} is in your opening range from this seat (${seat}). ${o.why}` : chart === 'check' ? 'Nobody raised, so check and see the flop for free.' : `${hand} is outside your opening range from this seat (${seat}). Fold, or check if it's free.`;
-      if (chart === 'raise') size = ' to 3 BB';
+      why = chart === 'raise' ? `${hand} is good enough to play from your seat (${seat.toLowerCase()}). ${o.why}` : chart === 'check' ? 'Nobody raised, so check and see the next cards for free.' : `${hand} is too weak to play from your seat (${seat.toLowerCase()}). Fold it, or check if it costs nothing.`;
+      if (chart === 'raise') size = ' (3× big blind)';
     }
   } else if (toCall <= 0 && board.length >= 3 && lastBeat) {
     // Nobody has bet: bet or check, and how much.
     const outs = board.length < 5 ? countOuts(hero, board).outs : 0;
-    const bp = betPlan({ equity: r.equity, ahead: lastBeat.ahead, pot, opponents: opp, board, outs });
+    const bp = betPlan({ equity: r.equity, ahead: lastBeat.ahead, pot: m.exact ? pot : 0, opponents: opp, board, outs });
     action = bp.action;
-    why = bp.why + (pot ? '' : ' Enter the pot to see the amount.');
-    if (bp.action === 'Bet') size = pot ? ` ${bp.amount}` : ` ${{ 0.33: '⅓', 0.5: '½', 0.66: '⅔', 0.75: '¾', 1: 'pot' }[bp.frac]}${bp.frac === 1 ? '' : ' pot'}`;
+    why = bp.why;
+    if (bp.action === 'Bet') size = m.exact ? ` ${bp.amount}` : ` ${{ 0.33: 'small', 0.5: 'medium', 0.66: 'medium-big', 0.75: 'big', 1: 'the pot' }[bp.frac]}`;
   } else {
     const a = advise({ equity: r.equity, opponents: opp, pot, toCall });
     action = a.action; why = a.why;
     if (a.action === 'Raise' && toCall > 0) {
       const rs = raiseSize(toCall, board.length >= 3 && boardTexture(board).wet);
-      size = ' to ' + rs.amount;
+      size = m.exact ? ' to ' + rs.amount : '';
       why = why.replace(/Raise for value \(about 3× their bet, to \d+\)\./, 'Raise for value. ' + rs.why);
-    } else if (a.size && a.action === 'Raise') size = ' to ' + a.size;
-    if (a.size && a.action === 'Bet') size = ' ' + a.size;
+    } else if (a.size && a.action === 'Raise' && m.exact) size = ' to ' + a.size;
+    if (a.size && a.action === 'Bet' && m.exact) size = ' ' + a.size;
+  }
+  // You can't raise someone who is all in: the most you can do is call.
+  if (!m.exact && betF === 2 && (action === 'Raise' || action === 'Raise again')) {
+    action = 'Call'; size = '';
+    why = `You win ${Math.round(r.equity * 100)}% of the time, which is plenty to call. They're all in, so calling is all you can do.`;
   }
   const cls = { Raise: 'Raise', 'Re-raise': 'Raise', Bet: 'Bet', Call: 'Call', Check: 'Check', Fold: 'Fold' }[action] || 'Call';
   const v = $('qV');
@@ -250,16 +269,16 @@ function render(hero, board, r, opp, pending, notes) {
   v.innerHTML = `<strong>${action}${size}</strong><span>${why}</span>${notes.length ? `<small>${esc(notes.join('. '))}.</small>` : ''}`;
 
   const facts = [];
-  facts.push(['You need', toCall > 0 ? Math.round((toCall / (pot + toCall || 1)) * 100) + '%' : 'free']);
+  facts.push(['Need to win', toCall > 0 ? Math.round((toCall / (pot + toCall || 1)) * 100) + '%' : 'free to stay']);
   if (board.length >= 3) {
-    facts.push(['You have', CATEGORIES[evaluate([...hero, ...board]) >> 20]]);
+    facts.push(['Your hand', CATEGORIES[evaluate([...hero, ...board]) >> 20]]);
     if (board.length < 5) {
       const o = countOuts(hero, board);
-      facts.push(['Outs', o.outs ? `${o.outs} · ${Math.round((board.length === 3 ? o.byRiver : o.nextCard) * 100)}%` : 'none']);
+      facts.push(['Cards that help', o.outs ? `${o.outs} (${Math.round((board.length === 3 ? o.byRiver : o.nextCard) * 100)}%)` : 'none']);
     }
   } else {
-    facts.push(['Hand', HAND_CLASSES[ci].name]);
-    facts.push(['Seat', app.seat]);
+    facts.push(['Your cards', plainHandShort(HAND_CLASSES[ci].name)]);
+    facts.push(['Seat', (TABLES[app.tableSize].find((x) => x.id === app.seat) || { short: 'Big blind' }).short]);
   }
   $('qF').innerHTML = facts.map(([k, x]) => `<div><small>${k}</small><b>${esc(x)}</b></div>`).join('');
 }
@@ -289,22 +308,24 @@ export function initOdds() {
   $('qStyle').value = local.get('style', '40');
   $('qSeat').onchange = () => { app.seat = $('qSeat').value; local.set('seat', app.seat); emit('seat'); drawSetupSummary(); schedule(); };
   on('seat', drawSetupSummary);
-  let basePot = null; // pot before their bet, when a "They bet" chip is used
-  $('qPot').oninput = () => { basePot = null; schedule(60); };
-  $('qCall').oninput = () => { basePot = null; schedule(60); };
-  $('qBetChips').addEventListener('click', (e) => {
+  const setBet = (f) => {
+    betF = f;
+    $('qBetSize').querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.f === f));
+  };
+  $('qBetSize').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     haptic();
-    const f = +b.dataset.f;
-    if (basePot === null) basePot = Math.max(0, (+$('qPot').value || 0) - (+$('qCall').value || 0));
-    if (!basePot) { $('qPot').focus(); $('qPot').placeholder = 'Enter the pot first'; return; }
-    const bet = Math.round(basePot * f);
-    $('qPot').value = basePot + bet;
-    $('qCall').value = bet || '';
-    $('qBetChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b && f > 0));
+    setBet(+b.dataset.f);
+    // The buttons replace exact chips: clear them so the two never disagree.
+    $('qPot').value = $('qCall').value = '';
+    $('qBetSize').classList.remove('dim');
     schedule(30);
   });
+  $('qPot').oninput = $('qCall').oninput = () => {
+    $('qBetSize').classList.toggle('dim', !!($('qPot').value || $('qCall').value));
+    schedule(60);
+  };
   $('qBack').onclick = () => {
     let i = -1;
     for (let j = 6; j >= 0; j--) if (cards[j] !== null) { i = j; break; }
@@ -316,8 +337,8 @@ export function initOdds() {
   $('qNew').onclick = () => {
     cards.fill(null); active = 0;
     $('qPot').value = $('qCall').value = '';
-    basePot = null;
-    $('qBetChips').querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+    setBet(0);
+    $('qBetSize').classList.remove('dim');
     before = 'fold';
     [...$('qPre').children].forEach((x) => x.classList.toggle('on', x.dataset.v === 'fold'));
     drawCards(); emit('cards'); schedule();

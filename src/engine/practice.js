@@ -4,7 +4,7 @@ import { createEquityRun } from './equity.js';
 import { advise } from './advice.js';
 import { rangeBreakdown } from './breakdown.js';
 import { evaluate } from './evaluator.js';
-import { CATEGORIES } from './cards.js';
+import { CATEGORIES, plainHand } from './cards.js';
 import { betPlan } from './sizing.js';
 import { countOuts } from './odds.js';
 
@@ -17,15 +17,15 @@ import { countOuts } from './odds.js';
 const pick = (arr, rnd) => arr[(rnd() * arr.length) | 0];
 
 const WHERE = {
-  UTG: 'under the gun', UTG1: 'in UTG+1', MP: 'in middle position', LJ: 'in the lojack',
-  HJ: 'in the hijack', CO: 'in the cutoff', BTN: 'on the button', SB: 'in the small blind', BB: 'in the big blind',
+  UTG: 'first to act', UTG1: 'second to act', MP: 'third to act', LJ: 'in the middle of the table',
+  HJ: 'two seats right of the dealer', CO: 'just right of the dealer', BTN: 'the dealer (you act last)', SB: 'in the small blind', BB: 'in the big blind',
 };
 const MADE = {
   'High card': 'no pair yet', Pair: 'a pair', 'Two pair': 'two pair', 'Three of a kind': 'three of a kind',
   Straight: 'a straight', Flush: 'a flush', 'Full house': 'a full house', 'Four of a kind': 'four of a kind', 'Straight flush': 'a straight flush',
 };
 export const PLURAL = {
-  'High card': 'better high cards', Pair: 'better pairs', 'Two pair': 'two pairs', 'Three of a kind': 'trips and sets',
+  'High card': 'better high cards', Pair: 'better pairs', 'Two pair': 'two pairs', 'Three of a kind': 'three of a kind',
   Straight: 'straights', Flush: 'flushes', 'Full house': 'full houses', 'Four of a kind': 'quads', 'Straight flush': 'straight flushes',
 };
 const pct = (x) => Math.round(x * 100) + '%';
@@ -68,19 +68,19 @@ export function preflopSpot(score, tableSize = 9, rnd = Math.random) {
   } else ci = (rnd() * 169) | 0;
   const hero = comboFrom(ci, new Set(), rnd);
   const correct = acts[ci]; // 'raise' | 'fold' | 'call' | '3bet'
-  const options = raised ? ['Fold', 'Call', 'Re-raise'] : ['Fold', 'Call', 'Raise'];
-  const answer = { raise: 'Raise', fold: 'Fold', call: 'Call', '3bet': 'Re-raise' }[correct];
-  const name = HAND_CLASSES[ci].name;
+  const options = raised ? ['Fold', 'Call', 'Raise again'] : ['Fold', 'Call', 'Raise'];
+  const answer = { raise: 'Raise', fold: 'Fold', call: 'Call', '3bet': 'Raise again' }[correct];
+  const name = plainHand(HAND_CLASSES[ci].name);
   const where = WHERE[seat.id] || `in the ${seat.name}`;
   let why;
   if (raised) {
-    why = correct === '3bet' ? `${name} is in the top ${VS_RAISE.threeBet}% of hands: re-raise for value.`
-      : correct === 'call' ? `${name} is good enough to call a raise, but not strong enough to re-raise.`
-      : `${name} is outside the top ${VS_RAISE.call}% you continue with against a raise. Folding saves chips.`;
+    why = correct === '3bet' ? `${name} is one of the very best hands, so raise again.`
+      : correct === 'call' ? `${name} is good enough to call the raise, but not to raise again.`
+      : `${name} isn't strong enough when someone has raised. Folding saves your chips.`;
   } else {
-    why = correct === 'raise' ? `${name} is in the ${seat.open}% of hands to open ${where}. Raise to about 2.5–3 big blinds.`
-      : `${name} is outside the ${seat.open}% of hands to open ${where}. Fold it.`;
-    why += ' Calling (limping) is rarely right when everyone has folded: raise or fold.';
+    why = correct === 'raise' ? `${name} is good enough to play from here. Raise to about 3 times the big blind.`
+      : `${name} is too weak to play from here. Fold it.`;
+    why += ' When everyone has folded to you, raise or fold. Just calling is rarely right.';
   }
   return {
     type: 'preflop', hero, board: [], seat: seat.id, seatName: seat.name, raised,
@@ -117,8 +117,8 @@ export function postflopSpot(score, rnd = Math.random, sims = 6000) {
   const common = [...bd.beatenBy].sort((x, y) => y.combos - x.combos).slice(0, 2).map((g) => PLURAL[g.category]);
   const fracLabel = { 0.33: 'a third of the pot', 0.5: 'half the pot', 0.75: 'three-quarters of the pot', 1: 'the pot' }[frac];
   const why = `You have ${made} and win ${pct(eq)} of the time against ${villain.label}'s hands. ` +
-    `Calling ${bet} into ${pot} needs ${pct(a.needed)}. ${a.why}` +
-    (bd.beatenBy.length ? ` Right now ${pct(bd.behind)} of their range is ahead of you, mostly ${common.join(' and ')}.` : ' Nothing in their range is ahead of you right now.');
+    `For this call to pay off you need to win ${pct(a.needed)} of the time. ${a.why}` +
+    (bd.beatenBy.length ? ` Right now ${pct(bd.behind)} of the hands they might have beat you, mostly ${common.join(' and ')}.` : ' None of the hands they might have beats you right now.');
   return {
     type: 'postflop', hero, board, villain: villain.id,
     prompt: `${villain.label[0].toUpperCase() + villain.label.slice(1)} bets ${bet} (${fracLabel}). The pot is now ${pot}.`,
@@ -127,8 +127,8 @@ export function postflopSpot(score, rnd = Math.random, sims = 6000) {
   };
 }
 
-const SIZE_OPT = { 0.33: 'Bet ⅓', 0.5: 'Bet ½', 0.75: 'Bet ¾' };
-const SIZE_ORDER = ['Bet ⅓', 'Bet ½', 'Bet ¾'];
+const SIZE_OPT = { 0.33: 'Small bet', 0.5: 'Medium bet', 0.75: 'Big bet' };
+const SIZE_ORDER = ['Small bet', 'Medium bet', 'Big bet'];
 
 /** Nobody has bet: check, or bet how much? */
 export function sizingSpot(score, rnd = Math.random, sims = 6000) {

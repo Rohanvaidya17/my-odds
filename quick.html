@@ -40,18 +40,24 @@
     <div class="acts"><button id="qBack">Undo card</button><button id="qNew" class="go">New hand</button></div>
 
     <section class="nums">
-      <label>Pot<input id="qPot" type="number" inputmode="decimal" min="0" placeholder="incl. bets"></label>
-      <label>To call<input id="qCall" type="number" inputmode="decimal" min="0" placeholder="0"></label>
-      <div class="wide chipsrow" id="qBetChips"><span class="lab">They bet</span><button data-f="0.33">⅓ pot</button><button data-f="0.5">½ pot</button><button data-f="0.75">¾ pot</button><button data-f="1">Pot</button><button data-f="0" class="clr">None</button></div>
-      <div id="preBox" class="wide"><span class="lab">Before you</span><div class="seg wrap" id="qPre"><button data-v="fold" class="on">Folded</button><button data-v="limp1">1 limper</button><button data-v="limp2">2+ limpers</button><button data-v="raise">Raised</button></div></div>
+      <div class="wide chipsrow betsize" id="qBetSize"><span class="lab">Did someone bet?</span>
+        <button data-f="0" class="on">No bet</button><button data-f="0.33">Small bet</button><button data-f="0.5">Medium bet</button><button data-f="1">Big bet</button><button data-f="2">All in</button>
+        <span class="fine" id="qBetHint" style="margin:0;width:100%">Small is about a third of the pot, medium about half, big about the whole pot.</span></div>
+      <details class="wide exact" id="qExact"><summary>Exact chips (optional)</summary>
+        <div class="nums" style="margin-top:10px">
+          <label>Pot now (with their bet)<input id="qPot" type="number" inputmode="decimal" min="0" placeholder="e.g. 60"></label>
+          <label>You need to put in<input id="qCall" type="number" inputmode="decimal" min="0" placeholder="e.g. 20"></label>
+        </div></details>
+      
+      <div id="preBox" class="wide"><span class="lab">Before your turn</span><div class="seg wrap" id="qPre"><button data-v="fold" class="on">Everyone folded</button><button data-v="limp1">1 person just called</button><button data-v="limp2">2 or more called</button><button data-v="raise">Someone raised</button></div></div>
     </section>
     <details class="card setup" id="qSetup">
       <summary><span class="lab" style="margin:0">Table</span><span id="qSetupSum"></span></summary>
       <div class="nums" style="margin-top:12px">
       <label>Your seat<select id="qSeat"></select></label>
       <div class="wide who"><span class="lab">In the hand</span><div id="qWho" class="chips"></div></div>
-      <div class="opp"><span id="oLab">Opponents</span><button id="oM" aria-label="Fewer">−</button><b id="oN">1</b><button id="oP" aria-label="More">+</button></div>
-      <label class="wide" id="styleBox"><span id="styleLab">They play</span><select id="qStyle"><option value="100">Any two cards</option><option value="60">Loose (top 60%)</option><option value="40" selected>Normal (top 40%)</option><option value="20">Tight (top 20%)</option><option value="10">Very tight (top 10%)</option></select></label>
+      <div class="opp"><span id="oLab">Other players</span><button id="oM" aria-label="Fewer">−</button><b id="oN">1</b><button id="oP" aria-label="More">+</button></div>
+      <label class="wide" id="styleBox"><span id="styleLab">They usually</span><select id="qStyle"><option value="100">Play any cards</option><option value="60">Play lots of hands</option><option value="40" selected>Average</option><option value="20">Play only good hands</option><option value="10">Play only great hands</option></select></label>
       </div>
     </details>
 
@@ -62,7 +68,7 @@
       <div class="beat" id="qBeat" hidden></div>
       <div class="nextc" id="qNext" hidden></div>
     </section>
-    <p class="fine">Win % is simulated against the hands each opponent is likely to play, from your player notes or the "They play" setting. Before the flop the suggestion comes from the seat charts; after it, from equity and pot odds. It doesn't account for stack sizes or bet timing. For study and home games; most real-money sites and casinos ban odds tools during a hand.</p>
+    <p class="fine">The chance to win is worked out against the hands each player is likely to have, based on your player notes or the "They usually" setting. Before the first 3 table cards, the advice comes from the starting-hand charts; after that, from your chance to win and the size of the bet. For study and home games; most real-money sites and casinos ban odds tools during a hand.</p>
   </section>
 
   <!-- PLAYERS -->
@@ -71,7 +77,7 @@
     <button id="pAdd" class="big-btn">Add a player</button>
     <form id="pForm" class="card form" hidden>
       <label>Name<input id="pName" maxlength="40" autocomplete="off" required></label>
-      <div><span class="lab">Hands they play</span><div class="seg wrap" id="pStyle"></div></div>
+      <div><span class="lab">How many hands they play</span><div class="seg wrap" id="pStyle"></div></div>
       <div><span class="lab">How they bet</span><div class="seg" id="pAggr"></div></div>
       <label>Notes<textarea id="pNotes" rows="3" maxlength="600" placeholder="Bluffs the river, folds to 3-bets, tilts after losing…"></textarea></label>
       <div class="acts"><button type="button" id="pCancel">Cancel</button><button type="submit" class="go" id="pSave">Save player</button></div>
@@ -81,13 +87,14 @@
 
   <!-- PREFLOP -->
   <section id="v-preflop" class="view" hidden>
-    <div class="seg" id="fSize"><button data-v="9">Full ring (9)</button><button data-v="6">6-max</button></div>
+    <div class="seg" id="fSize"><button data-v="9">7 to 10 players</button><button data-v="6">6 or fewer</button></div>
     <div class="seats" id="fSeat"></div>
-    <div class="seg" id="fSit"><button data-v="open" class="on">Folded to me</button><button data-v="raise">Facing a raise</button></div>
+    <div class="seg" id="fSit"><button data-v="open" class="on">Everyone folded to me</button><button data-v="raise">Someone raised</button></div>
     <div class="card" id="fSum"></div>
     <div id="fGrid" class="fgrid"></div>
+    <p class="fine" style="margin:0">How to read it: each square is a pair of starting cards. Down the middle are pairs (A-A, K-K…). Above the middle, both cards are the same suit; below it, mixed suits. Tap any square to see the hand in words.</p>
     <div class="legend" id="fLeg"></div>
-    <p class="fine">Starting points, not rules. Hands are ranked by simulation (heads-up and four-way equity), and seat widths follow common guidance. Play tighter against strong players and wider against passive ones.</p>
+    <p class="fine">A guide, not strict rules. The later you act (closer to the dealer), the more hands you can play. In a friendly game, play a little tighter against good players and a little looser against people who rarely bet.</p>
   </section>
 
   <!-- TRAIN -->
@@ -104,7 +111,7 @@
       <div class="pacts" id="pActs"></div>
       <div class="card" id="pResult" hidden></div>
       <details class="card"><summary>Hand log</summary><div id="pLog" class="plog"></div></details>
-      <p class="fine">Six bots with different styles: tight, loose, aggressive and passive, like a real home game. Blinds are 5/10 and everyone starts with 1,000 chips. The coach uses the same maths as the Odds tab and assumes each bot plays hands that fit its style. Your score here never affects your real bankroll in Sessions.</p>
+      <p class="fine">Six bots with different styles: tight, loose, aggressive and passive, like a real home game. Blinds are 5/10 and everyone starts with 1,000 chips. The coach uses the same maths as the Odds tab and assumes each bot plays the kind of hands its style suggests. Your score here never affects your real bankroll in Sessions.</p>
     </div>
     <div id="tLessons" class="list" hidden></div>
     <div id="tPractice" class="view">
@@ -114,7 +121,7 @@
     <div class="tOpts" id="tOpts"></div>
     <div class="card" id="tFb" hidden></div>
     <button class="big-btn" id="tNext" hidden>Next spot</button>
-    <p class="fine">Spots come from home cash games. Preflop answers follow the seat charts; after the flop, the answer comes from your equity against that player's likely hands and the pot odds. Close spots, within 4 points of the line, accept either answer. Bet-sizing drills also accept the size next to the best one. <button type="button" id="tReset" class="linkbtn">Reset my score</button></p>
+    <p class="fine">Spots come from friendly home games. Before the table cards, answers follow the starting-hand charts; after that, they come from your chance to win against that player's likely hands and the size of the bet. When a spot is close, either answer counts. <button type="button" id="tReset" class="linkbtn">Reset my score</button></p>
     </div>
   </section>
 
@@ -168,15 +175,15 @@
   <div class="gcard">
     <div class="gtop"><h2 id="sTitle" style="margin:0">Settings</h2><button id="sClose" class="linkbtn">Done</button></div>
     <div class="form" style="margin:0">
-      <div><span class="lab">Table size (seat names and charts)</span><div class="seg" id="setSize"><button data-v="9">Full ring (9)</button><button data-v="6">6-max</button></div></div>
-      <label>Unknown players usually play<select id="setStyle"><option value="100">Any two cards</option><option value="60">Loose (top 60%)</option><option value="40">Normal (top 40%)</option><option value="20">Tight (top 20%)</option><option value="10">Very tight (top 10%)</option></select></label>
+      <div><span class="lab">How many players at your table</span><div class="seg" id="setSize"><button data-v="9">7 to 10 players</button><button data-v="6">6 or fewer</button></div></div>
+      <label>Players you don't know usually<select id="setStyle"><option value="100">Play any cards</option><option value="60">Play lots of hands</option><option value="40">Average</option><option value="20">Play only good hands</option><option value="10">Play only great hands</option></select></label>
       <label class="tog" style="font-size:16px;color:var(--ink)"><input type="checkbox" id="setHaptics"> Vibrate on taps (Android)</label>
       <div class="acts"><button id="setTour">Show the tour</button><button id="setBackup">Back up data</button></div>
       <a class="linkrow" href="./index.html">Open the full calculator</a>
       <button id="setReset" class="danger">Reset all app data on this device</button>
       <div class="about"><b>My odds <span id="ver"></span></b>
         <span>Your players, sessions and practice scores are saved only on your device (or privately in your Claude account in the Claude version). No ads, no tracking, no account needed.</span>
-        <span>Odds are exact for the cards you can see. Advice is a guide based on equity, pot odds and common strategy, not a guarantee. Play responsibly, and only use it where tools like this are allowed.</span></div>
+        <span>Odds are exact for the cards you can see. Advice is a guide based on your chance to win, the size of the bet and common strategy, not a guarantee. Play responsibly, and only use it where tools like this are allowed.</span></div>
     </div>
   </div>
 </div>

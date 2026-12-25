@@ -2,7 +2,7 @@
 
 import {
   createGame, startHand, act, legal, botAction, pot, BOT_STYLES, handName,
-  HAND_CLASSES, TABLES, classIndexOf, openChart, vsRaiseChart, openSize,
+  HAND_CLASSES, TABLES, classIndexOf, openChart, vsRaiseChart, openSize, plainHand,
   createEquityRun, advise, betPlan, raiseSize, boardTexture, rangeBreakdown, countOuts,
   flopOdds, nextCardOdds, topPercentRange,
 } from '../engine/index.js';
@@ -74,12 +74,13 @@ function coach() {
     const seat = seatId(ME);
     const raised = g.currentBet > g.bb;
     const limpers = g.players.filter((q) => q.id !== ME && q.inHand && !q.folded && q.bet === g.bb && q.id !== g.bbI).length;
-    const hand = HAND_CLASSES[ci].name;
+    const hand = plainHand(HAND_CLASSES[ci].name);
+    const seatWords = (TABLES[9].find((x) => x.id === seat) || { name: seat === 'BB' ? 'big blind' : 'your seat' }).name.toLowerCase();
     if (raised) {
       const a = vsRaiseChart(score)[ci];
-      if (a === '3bet') { const to = g.currentBet * (['CO', 'BTN'].includes(seat) ? 3 : 4); action = { type: 'raise', to }; say = `Re-raise to ${Math.min(to, L.maxTo)}`; why = `${hand} is strong enough to re-raise a raise.`; }
-      else if (a === 'call') { action = { type: 'call' }; say = `Call ${L.toCall}`; why = `${hand} is good enough to call, not to re-raise.`; }
-      else { action = L.canCheck ? { type: 'check' } : { type: 'fold' }; say = L.canCheck ? 'Check' : 'Fold'; why = `${hand} is too weak to continue against a raise.`; }
+      if (a === '3bet') { const to = g.currentBet * (['CO', 'BTN'].includes(seat) ? 3 : 4); action = { type: 'raise', to }; say = `Raise again to ${Math.min(to, L.maxTo)}`; why = `${hand} is one of the best hands, so raise again.`; }
+      else if (a === 'call') { action = { type: 'call' }; say = `Call ${L.toCall}`; why = `${hand} is good enough to call, but not to raise again.`; }
+      else { action = L.canCheck ? { type: 'check' } : { type: 'fold' }; say = L.canCheck ? 'Check' : 'Fold'; why = `${hand} isn't strong enough when someone has raised.`; }
     } else {
       const t = TABLES[9].find((s) => s.id === seat);
       const pct = seat === 'BB' ? 20 : t ? t.open : 27;
@@ -88,9 +89,9 @@ function coach() {
         const bb = openSize({ limpers }).bb;
         action = { type: 'raise', to: bb * g.bb };
         say = `Raise to ${Math.min(bb * g.bb, L.maxTo)}`;
-        why = `${hand} is in your range from ${seat}. ${openSize({ limpers }).why}`;
-      } else if (L.canCheck) { action = { type: 'check' }; say = 'Check'; why = `${hand} isn't worth raising here. Take the free flop.`; }
-      else { action = { type: 'fold' }; say = 'Fold'; why = `${hand} is outside your range from ${seat}.`; }
+        why = `${hand} is good enough to play from your seat (${seatWords}). ${openSize({ limpers }).why}`;
+      } else if (L.canCheck) { action = { type: 'check' }; say = 'Check'; why = `${hand} isn't worth raising here. Check and see the next cards for free.`; }
+      else { action = { type: 'fold' }; say = 'Fold'; why = `${hand} is too weak to play from your seat (${seatWords}).`; }
     }
   } else if (L.toCall > 0) {
     const a = advise({ equity: eq, opponents: bots.length, pot: potNow, toCall: L.toCall });
@@ -114,10 +115,10 @@ function coach() {
   let next = '';
   if (g.street === 'preflop') {
     flopCache ||= flopOdds(me.cards);
-    next = flopCache.rows.slice(0, 2).map((r) => `${r.label.replace(/ \(.*\)/, '')}: ${p(r.p)}`).join(' · ');
+    next = 'On the first 3 table cards: ' + flopCache.rows.slice(0, 2).map((r) => `${r.label.replace(/ \(.*\)/, '').toLowerCase()} ${p(r.p)}`).join(', ');
   } else if (g.board.length < 5) {
     const n = nextCardOdds(me.cards, g.board);
-    next = `Next card helps you ${p(n.improve)} · pairs the board ${p(n.pairsBoard)}`;
+    next = `The next card makes your hand better ${p(n.improve)} of the time.`;
   }
   return { eq, say, why, action, next, opp: bots.length };
 }
@@ -148,7 +149,7 @@ function draw() {
   $('pMe').innerHTML = `${g.button === ME ? '<span class="dbtn">D</span>' : ''}
     <div class="hc">${me.cards.length ? me.cards.map(card).join('') : back + back}</div>
     <div><b>You</b> · ${me.chips.toLocaleString()} chips${me.bet ? ` · bet ${me.bet}` : ''}<br>
-    <span class="meta">${me.cards.length && g.board.length >= 3 ? handName(me, g.board) : g.handNo && me.inHand ? seatId(ME) + ' seat' : ''}${me.last ? ' · ' + esc(me.last) : ''}</span></div>`;
+    <span class="meta">${me.cards.length && g.board.length >= 3 ? handName(me, g.board)   : g.handNo && me.inHand ? ((TABLES[9].find((x) => x.id === seatId(ME)) || { name: seatId(ME) === 'BB' ? 'Big blind' : '' }).name) : ''}${me.last ? ' · ' + esc(me.last) : ''}</span></div>`;
   $('pLog').innerHTML = [...g.log].reverse().map((l) => `<span>${esc(l)}</span>`).join('');
 
   // Coach + actions
@@ -157,7 +158,7 @@ function draw() {
     advice = coach();
     $('pCoach').hidden = !coachOn;
     if (coachOn) {
-      $('pCoach').innerHTML = `<div class="row1"><b>${p(advice.eq)}</b><span class="meta">to win vs ${advice.opp} player${advice.opp > 1 ? 's' : ''}</span></div>
+      $('pCoach').innerHTML = `<div class="row1"><b>${p(advice.eq)}</b><span class="meta">chance to win against ${advice.opp} player${advice.opp > 1 ? 's' : ''}</span></div>
         <span class="say">Coach: ${esc(advice.say)}</span><span class="why">${esc(advice.why)}</span>
         ${advice.next ? `<span class="why">${esc(advice.next)}</span>` : ''}
         <button class="do" id="pDo">Do it</button>`;
@@ -165,7 +166,7 @@ function draw() {
     const L = legal(g, ME);
     const potNow = L.pot;
     const sizes = g.street === 'preflop'
-      ? [[g.currentBet > g.bb ? g.currentBet * 3 : g.bb * 3, g.currentBet > g.bb ? '3× raise' : '3 BB'], [g.currentBet > g.bb ? g.currentBet * 4 : g.bb * 5, g.currentBet > g.bb ? '4× raise' : '5 BB']]
+      ? [[g.currentBet > g.bb ? g.currentBet * 3 : g.bb * 3, g.currentBet > g.bb ? '3× their raise' : '3× big blind'], [g.currentBet > g.bb ? g.currentBet * 4 : g.bb * 5, g.currentBet > g.bb ? '4× their raise' : '5× big blind']]
       : L.canCheck
         ? [[Math.round(potNow / 3), '⅓ pot'], [Math.round(potNow * 0.75), '¾ pot']]
         : [[g.currentBet * 3, '3×'], [g.currentBet + potNow + L.toCall, 'Pot']];

@@ -32,3 +32,21 @@ export function parseCards(str) {
   for (let i = 0; i < clean.length; i += 2) out.push(parseCard(clean.slice(i, i + 2)));
   return out;
 }
+
+/* ---------- plain-English names (for casual players) ---------- */
+const WORD = { A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', T: '10' };
+const word = (r) => WORD[r] || r;
+const plural = (r) => (r === '6' ? '6es' : (WORD[r] || r) + 's');
+
+/** 'AKs' → 'Ace-King (same suit)', 'K7o' → 'King-7 (mixed suits)', '77' → 'Pair of 7s' */
+export function plainHand(name) {
+  if (name.length === 2 && name[0] === name[1]) return `Pair of ${plural(name[0])}`;
+  const base = `${word(name[0])}-${word(name[1])}`;
+  return name[2] === 's' ? `${base} (same suit)` : name[2] === 'o' ? `${base} (mixed suits)` : base;
+}
+
+/** Short form without the suit note: 'K8s' → 'King-8', '88' → 'Pair of 8s' */
+export function plainHandShort(name) {
+  if (name.length >= 2 && name[0] === name[1]) return `Pair of ${plural(name[0])}`;
+  return `${word(name[0])}-${word(name[1])}`;
+}

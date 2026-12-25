@@ -8,11 +8,11 @@ import { topPercentRange } from './ranges.js';
 import { classIndexOf } from './positions.js';
 
 export const BOT_STYLES = {
-  shark: { label: 'Tight & aggressive', pct: 18, aggr: 0.75, bluff: 0.12, sticky: 0 },
-  rock: { label: 'Tight & passive', pct: 12, aggr: 0.2, bluff: 0.02, sticky: 0.04 },
-  maniac: { label: 'Loose & aggressive', pct: 55, aggr: 0.8, bluff: 0.3, sticky: -0.04 },
-  station: { label: 'Calls too much', pct: 50, aggr: 0.15, bluff: 0.03, sticky: -0.1 },
-  regular: { label: 'Solid regular', pct: 28, aggr: 0.5, bluff: 0.08, sticky: 0 },
+  shark: { label: 'Picky, bets big', pct: 18, aggr: 0.75, bluff: 0.12, sticky: 0 },
+  rock: { label: 'Picky, rarely bets', pct: 12, aggr: 0.2, bluff: 0.02, sticky: 0.04 },
+  maniac: { label: 'Plays lots, bets lots', pct: 55, aggr: 0.8, bluff: 0.3, sticky: -0.04 },
+  station: { label: 'Calls almost everything', pct: 50, aggr: 0.15, bluff: 0.03, sticky: -0.1 },
+  regular: { label: 'Solid player', pct: 28, aggr: 0.5, bluff: 0.08, sticky: 0 },
 };
 
 const STREETS = ['preflop', 'flop', 'turn', 'river'];
@@ -69,8 +69,8 @@ export function startHand(g) {
   const headsUp = seated.length === 2;
   const sbI = headsUp ? g.button : nextIdx(g, g.button, (p) => p.inHand);
   const bbI = nextIdx(g, sbI, (p) => p.inHand);
-  put(g, g.players[sbI], g.sb); g.players[sbI].last = `SB ${g.sb}`;
-  put(g, g.players[bbI], g.bb); g.players[bbI].last = `BB ${g.bb}`;
+  put(g, g.players[sbI], g.sb); g.players[sbI].last = `Small blind ${g.sb}`;
+  put(g, g.players[bbI], g.bb); g.players[bbI].last = `Big blind ${g.bb}`;
   g.sbI = sbI; g.bbI = bbI;
   g.currentBet = Math.max(g.players[sbI].bet, g.players[bbI].bet);
   g.minRaise = g.bb;

@@ -23,16 +23,16 @@ export const on = (name, fn) => (listeners[name] ||= new Set()).add(fn);
 export const emit = (name, x) => listeners[name]?.forEach((fn) => fn(x));
 
 export const STYLES = [
-  { id: 'any', label: 'Any two cards', short: 'Any hand', pct: 100 },
-  { id: 'loose', label: 'Loose', short: 'Loose', pct: 60 },
-  { id: 'normal', label: 'Normal', short: 'Normal', pct: 40 },
-  { id: 'tight', label: 'Tight', short: 'Tight', pct: 20 },
-  { id: 'vtight', label: 'Very tight', short: 'Very tight', pct: 10 },
+  { id: 'any', label: 'Plays any cards', short: 'plays anything', pct: 100 },
+  { id: 'loose', label: 'Plays lots of hands', short: 'plays lots', pct: 60 },
+  { id: 'normal', label: 'Average', short: 'average', pct: 40 },
+  { id: 'tight', label: 'Plays only good hands', short: 'picky', pct: 20 },
+  { id: 'vtight', label: 'Plays only great hands', short: 'very picky', pct: 10 },
 ];
 export const AGGR = [
-  { id: 'passive', label: 'Passive' },
-  { id: 'normal', label: 'Normal' },
-  { id: 'aggressive', label: 'Aggressive' },
+  { id: 'passive', label: 'Mostly checks and calls' },
+  { id: 'normal', label: 'Normal betting' },
+  { id: 'aggressive', label: 'Bets and raises a lot' },
 ];
 export const styleOf = (p) => STYLES.find((s) => s.id === p.style) || STYLES[2];
 export const aggrOf = (p) => AGGR.find((a) => a.id === p.aggr) || AGGR[1];
