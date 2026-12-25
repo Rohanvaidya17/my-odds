@@ -9,3 +9,5 @@ export * from './positions.js';
 export * from './breakdown.js';
 export * from './practice.js';
 export * from './sizing.js';
+export * from './nextcards.js';
+export * from './game.js';

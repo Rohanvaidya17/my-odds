@@ -21,6 +21,8 @@ npm run build     # static site in dist/, deploy anywhere
 - **Players:** private notes on regulars: which hands they play (any, loose, normal, tight or very tight), how they bet, and free-text notes.
 - **Preflop:** open-raise charts for every seat at a 9-handed or 6-max table, plus a chart for facing a raise.
 - **Bet sizing:** when nobody has bet, the Odds tab says bet or check and how much, based on how far ahead you are, the board texture (wet or dry) and the number of players. Preflop it sizes raises over limpers (3 BB + 1 per limper) and re-raises; facing a bet it sizes raises (3× on dry boards, 3.5× on wet).
+- **Play bots:** a full no-limit Hold'em game against six bots with different styles (tight-aggressive, calling station, maniac, rock, regulars). A coach shows your equity, the suggested move with a one-tap "Do it", and what the next card might bring; after each hand it reviews where you differed from the coach. Side pots and all-ins are handled.
+- **What's coming:** before the flop, exact odds of flopping a pair, set, flush draw and more with your hand (all 19,600 flops); after it, the chance the next card helps you, pairs the board, or lands in each suit.
 - **Learn:** practice spots from home cash games (preflop by seat, facing bets after the flop, and bet-sizing drills), plus 12 short lessons, each with one idea, an example and a check question. You pick fold, call or raise; it scores you, tracks your streak and explains the right play.
 - **Who's beating you:** after the flop, the Odds tab shows which of an opponent's likely hands are ahead of you right now, and what share of their range you beat.
 - **Sessions:** live session tracking with rebuys, a stack check against your stop-loss, past sessions, bankroll stats and a graph.
@@ -62,6 +64,8 @@ src/
     breakdown.js      who's beating you: your hand vs every combo in a range
     practice.js       practice spot generator and grading
     sizing.js         board texture, bet-or-check plan with size, raise sizes
+    nextcards.js      exact flop and next-card probabilities
+    game.js           Hold'em table: blinds, betting, side pots, showdown, bots
     index.js          re-exports everything
   ui/                 one module per section of the page
     state.js          table slots + change notifier
@@ -73,7 +77,7 @@ src/
   sw-template.js      offline cache; vite.config.js fills in the file list
 public/               manifest.webmanifest and app icons
   quick/              phone app: app.js (shared), store.js (storage), ranking.js,
-                      odds.js, players.js, preflop.js, train.js, lessons.js, sessions.js, backup.js
+                      odds.js, players.js, preflop.js, train.js, play.js, lessons.js, sessions.js, backup.js
 test/                 node:test suites for the engine
 ```
 

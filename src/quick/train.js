@@ -1,5 +1,6 @@
 import { HAND_CLASSES, classIndexOf, preflopSpot, postflopSpot, sizingSpot } from '../engine/index.js';
 import { LESSONS } from './lessons.js';
+import { initPlay } from './play.js';
 import { cardFace } from '../ui/cardFace.js';
 import { $, esc, app, local, on } from './app.js';
 import { getScore } from './ranking.js';
@@ -114,11 +115,13 @@ function setView(v) {
   $('tView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
   $('tLessons').hidden = v !== 'lessons';
   $('tPractice').hidden = v !== 'practice';
+  $('tPlay').hidden = v !== 'play';
   local.set('train.view', v);
   if (v === 'lessons') drawLessons();
 }
 
 export function initTrain() {
+  initPlay();
   $('tView').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
   $('tLessons').addEventListener('click', (e) => {
     const b = e.target.closest('button');

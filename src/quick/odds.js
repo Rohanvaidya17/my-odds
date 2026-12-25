@@ -2,6 +2,7 @@ import {
   RANKS, SUIT_SYMBOLS, CATEGORIES, HAND_CLASSES, TABLES,
   evaluate, createEquityRun, countOuts, advise, openChart, vsRaiseChart, classIndexOf,
   rangeBreakdown, ALL_COMBOS, PLURAL, betPlan, openSize, raiseSize, boardTexture,
+  flopOdds, nextCardOdds, SUIT_SYMBOLS as SYM,
 } from '../engine/index.js';
 import { cardFace } from '../ui/cardFace.js';
 import { $, esc, app, local, on, emit, styleOf, aggrOf } from './app.js';
@@ -90,6 +91,7 @@ function schedule(ms = 80) { clearTimeout(timer); timer = setTimeout(run, ms); }
 
 function show(text) {
   $('qBeat').hidden = true;
+  $('qNext').hidden = true;
   $('qEq').textContent = '–';
   $('qEqL').textContent = text;
   $('qV').className = 'vd';
@@ -125,6 +127,7 @@ function run() {
 
   const seatRanges = plan.map((pct) => rangeFor(pct)?.combos || null);
   drawBeat(hero, board, seatRanges[0], plan[0], plan.length);
+  drawNext(hero, board);
   const pending = plan.some((pct) => pct < 100) && !getScore();
   const runner = createEquityRun({ hero, board, opponents: plan.length, seatRanges });
   let done = 0;
@@ -157,6 +160,26 @@ function drawBeat(hero, board, combos, pctRange, opp) {
   box.innerHTML = `<div class="head">Right now you're ahead of <b>${p(b.ahead)}</b> of ${who} likely hands${pctRange < 100 ? ` (top ${pctRange}%)` : ''}.</div>
     <div class="barx" aria-hidden="true"><i class="a" style="width:${b.ahead * 100}%"></i><i class="t" style="width:${b.tie * 100}%"></i><i class="b" style="width:${b.behind * 100}%"></i></div>
     ${b.beatenBy.length ? `<span class="fine" style="margin:0">Hands that beat you now${board.length < 5 ? ' (more cards can change this)' : ''}:</span>${groups}` : '<span class="fine" style="margin:0">Nothing they play beats you right now.</span>'}`;
+  box.hidden = false;
+}
+
+/** What could come next: flop odds before the flop, next-card odds after it. */
+let flopMemo = { key: '', v: null };
+function drawNext(hero, board) {
+  const box = $('qNext');
+  const row = (label, x) => x <= 0 ? '' : `<div class="r"><span>${label}</span><i><u style="width:${Math.min(100, x * 100)}%"></u></i><em>${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%</em></div>`;
+  if (board.length === 0) {
+    const key = hero.join(',');
+    if (flopMemo.key !== key) flopMemo = { key, v: flopOdds(hero) };
+    box.innerHTML = `<div class="head">On the flop, you'll hit…</div>${flopMemo.v.rows.map((r) => row(r.label, r.p)).join('')}
+      <span class="fine" style="margin:0">Counted over all ${flopMemo.v.flops.toLocaleString()} possible flops.</span>`;
+  } else if (board.length < 5) {
+    const n = nextCardOdds(hero, board);
+    box.innerHTML = `<div class="head">The next card…</div>${row('Helps your hand', n.improve)}${row('Pairs the board', n.pairsBoard)}${row('Is an overcard to the board', n.overcard)}${n.flushOnBoard ? row('Puts 3 of a suit on board', n.flushOnBoard) : ''}
+      <div class="suits">${n.bySuit.map((x, s) => `<span style="color:${s === 1 || s === 2 ? '#ff8a80' : 'inherit'}">${SYM[s]} ${Math.round(x * 100)}%</span>`).join('')}</div>
+      <span class="fine" style="margin:0">Out of the ${n.unseen} cards you can't see.</span>`;
+  } else { box.hidden = true; return; }
+  box.insertAdjacentHTML('beforeend', '<span class="fine" style="margin:0">Every hand is a fresh shuffle, so earlier hands don\'t change these odds. Only the cards you can see right now do.</span>');
   box.hidden = false;
 }
 

@@ -27,6 +27,7 @@
       <div class="vd" id="qV"></div>
       <div class="facts" id="qF"></div>
       <div class="beat" id="qBeat" hidden></div>
+      <div class="nextc" id="qNext" hidden></div>
     </section>
 
     <section class="cards">
@@ -80,7 +81,20 @@
 
   <!-- TRAIN -->
   <section id="v-train" class="view" hidden>
-    <div class="seg" id="tView"><button data-v="practice" class="on">Practice</button><button data-v="lessons">Lessons</button></div>
+    <div class="seg" id="tView"><button data-v="practice" class="on">Practice</button><button data-v="play">Play bots</button><button data-v="lessons">Lessons</button></div>
+    <div id="tPlay" class="view" hidden>
+      <div class="ptop"><span id="pInfo" class="meta"></span>
+        <label class="tog"><input type="checkbox" id="pCoachOn" checked> Coach</label>
+        <label class="tog"><input type="checkbox" id="pStylesOn" checked> Show styles</label></div>
+      <div class="bots" id="pBots"></div>
+      <div class="felt"><div class="pboard" id="pBoard"></div><div class="ppot" id="pPot"></div></div>
+      <div class="me" id="pMe"></div>
+      <div class="card coach" id="pCoach" hidden></div>
+      <div class="pacts" id="pActs"></div>
+      <div class="card" id="pResult" hidden></div>
+      <details class="card"><summary>Hand log</summary><div id="pLog" class="plog"></div></details>
+      <p class="fine">Six bots with different styles: tight, loose, aggressive and passive, like a real home game. Blinds are 5/10 and everyone starts with 1,000 chips. The coach uses the same maths as the Odds tab and assumes each bot plays hands that fit its style. Your score here never affects your real bankroll in Sessions.</p>
+    </div>
     <div id="tLessons" class="list" hidden></div>
     <div id="tPractice" class="view">
     <div class="kv3" id="tStats"></div>
