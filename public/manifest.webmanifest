@@ -1,0 +1,21 @@
+{
+  "name": "My odds: poker companion",
+  "short_name": "My odds",
+  "description": "Win odds, fold/call/raise advice, player notes, seat charts and a session tracker for Texas Hold'em.",
+  "start_url": "./quick.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a2a20",
+  "theme_color": "#0a2a20",
+  "categories": ["games", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Sessions", "url": "./quick.html#sessions", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Players", "url": "./quick.html#players", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

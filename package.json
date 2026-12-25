@@ -1,0 +1,20 @@
+{
+  "name": "poker-edge",
+  "version": "0.1.0",
+  "description": "Texas Hold'em equity, pot odds, outs and preflop chart, computed by simulation in the browser.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/inter": "^5.3.2"
+  }
+}

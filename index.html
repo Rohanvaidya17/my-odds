@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a2a20">
+<title>Poker edge</title>
+<meta name="claude:search" content="A Texas Hold'em study tool. Pick your hole cards, the board and your opponents to get your equity from a Monte Carlo simulation, then check pot odds, bet sizing, your outs and a simulated preflop starting-hand chart. Dark felt-green table with white playing cards; works like a poker odds calculator or equity solver.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/favicon-64.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My odds">
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+
+<header><div class="wrap"><h1>Poker edge</h1>
+<nav><a href="#calc">Equity</a><a href="#odds">Pot odds</a><a href="#outs">Outs</a><a href="#chart">Preflop chart</a></nav></div></header>
+
+<section id="calc"><div class="wrap calc">
+ <div class="tbl">
+  <div class="seat" id="vSeat"><span>Opponent 1</span><div class="slots" id="vS"></div></div>
+  <div class="seat"><span>Board</span><div class="slots" id="bS"></div></div>
+  <div class="seat"><span>Your hand</span><div class="slots" id="hS"></div></div>
+  <div id="picker" aria-label="Deck"></div>
+  <div class="tools">
+   <button class="btn" id="randH">Deal me a random hand</button>
+   <button class="btn" id="clrB">Clear board</button>
+   <button class="btn" id="clrV">Clear opponent</button>
+   <button class="btn" id="clrA">Clear all</button>
+  </div>
+  <p class="stat" style="margin:0">Click a slot, then a card. Click a card in the selected slot again to remove it. You never need opponent cards: the simulation deals them the hands they are likely to play. Choose "Exact hand" only to review a hand where you saw their cards.</p>
+ </div>
+ <div class="panel">
+  <div class="ctrls">
+   <label class="f">Opponents<select id="opp"></select></label>
+   <label class="f">Opponents play<select id="vMode"><option value="range">Likely hands (top %)</option><option value="rand">Any two cards</option><option value="exact">Exact hand (reviewing a hand)</option></select></label>
+   <label class="f" id="rangeBox" hidden><span>Range: top <b id="rangeV">40</b>% of hands · <span id="rangeN"></span></span><input type="range" id="range" min="1" max="100" value="40"></label>
+   <label class="f">Simulations<select id="sims"><option>10000</option><option selected>40000</option><option>150000</option></select></label>
+   <div style="display:grid;align-items:end"><button class="btn go" id="run">Run again</button></div>
+  </div>
+  <div class="big"><b id="eq">–</b><span id="eqL">Pick two cards</span></div>
+  <div class="bars" id="wtl"></div>
+  <h3 id="nowH"></h3>
+  <div><h3 style="margin-bottom:8px">Your hand at showdown</h3><div class="bars" id="dist"></div></div>
+  <div class="stat" id="meta"></div>
+ </div>
+</div></section>
+
+<section id="odds"><div class="wrap">
+ <h2>Should you call?</h2>
+ <p class="sub">Compare the price the pot is offering with your equity. Your equity is filled in from the calculator above, and you can change it.</p>
+ <div class="grid2">
+  <div class="box">
+   <h3>Facing a bet</h3>
+   <div class="in3">
+    <label class="f">Pot incl. their bet<input id="pP" type="number" min="0" value="150" inputmode="decimal"></label>
+    <label class="f">To call<input id="pC" type="number" min="0" value="50" inputmode="decimal"></label>
+    <label class="f">Your equity %<input id="pE" type="number" min="0" max="100" step="0.1" value="35" inputmode="decimal"></label>
+   </div>
+   <div class="kv">
+    <div><small>Pot odds</small><b id="oOdds"></b></div>
+    <div><small>Equity needed</small><b id="oNeed"></b></div>
+    <div><small>EV of calling</small><b id="oEV"></b></div>
+    <div><small>Extra you must win later to break even</small><b id="oImp"></b></div>
+   </div>
+   <div class="verdict" id="oV"></div>
+  </div>
+  <div class="box">
+   <h3>Sizing your own bet</h3>
+   <label class="f">Pot before you bet<input id="sP" type="number" min="1" value="100" inputmode="decimal"></label>
+   <table><thead><tr><th>Bet size</th><th>Chips</th><th>Bluff must work</th><th>Caller needs</th></tr></thead><tbody id="sT"></tbody></table>
+   <p class="stat" style="margin:0">"Bluff must work" is how often they must fold for a pure bluff to break even. "Caller needs" is the equity your opponent needs to call profitably.</p>
+  </div>
+ </div>
+</div></section>
+
+<section id="outs"><div class="wrap">
+ <h2>Your outs</h2>
+ <p class="sub">Every card still unseen is tested against your hand. With an exact opponent hand set, an out is a card that takes you from behind to ahead. Otherwise it is a card that improves your hand beyond what the board alone makes.</p>
+ <div class="kv" id="outKV" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px"></div>
+ <div class="outs" id="outL"></div>
+</div></section>
+
+<section id="chart"><div class="wrap">
+ <h2>Preflop starting hands</h2>
+ <p class="sub">Equity of every starting hand against random hands, worked out by simulation in your browser. Suited hands are above the diagonal, offsuit below. Click any hand to load it into the calculator. When opponents play likely hands, those hands are outlined.</p>
+ <div class="chartTop">
+  <label class="f">Against<select id="cOpp"></select></label>
+  <span class="stat" id="cStat"></span>
+ </div>
+ <div id="grid"></div>
+</div></section>
+
+<footer><div class="wrap">Equity comes from Monte Carlo simulation with a full 7-card hand evaluator, so results vary by about ±0.5% at 40,000 runs. Ranges rank hands by their simulated equity heads-up against a random hand.</div></footer>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

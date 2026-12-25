@@ -1,0 +1,219 @@
+import {
+  RANKS, SUIT_SYMBOLS, CATEGORIES, HAND_CLASSES, TABLES,
+  evaluate, createEquityRun, countOuts, advise, openChart, vsRaiseChart, classIndexOf,
+} from '../engine/index.js';
+import { cardFace } from '../ui/cardFace.js';
+import { $, esc, app, local, on, emit, styleOf, aggrOf } from './app.js';
+import { data } from './store.js';
+import { rangeFor, getScore } from './ranking.js';
+
+const SIMS = 30000, CHUNK = 6000;
+const cards = app.cards;
+let active = 0, pickRank = null, pickSuit = null;
+let others = local.get('opp', 1);
+let before = 'fold'; // preflop: did someone raise before you?
+const picked = new Set(); // player ids in this hand
+
+const ACT = { raise: 'Raise', fold: 'Fold', call: 'Call', '3bet': 'Re-raise', check: 'Check' };
+const seats = () => [...TABLES[app.tableSize], { id: 'BB', name: 'Big blind' }];
+export const seatName = (id) => (seats().find((s) => s.id === id) || {}).name || id;
+
+/* ---------- preflop chart decision (shared with the Preflop tab) ---------- */
+export function chartAction(ci, seatId, raised) {
+  const score = getScore();
+  if (!score) return null;
+  if (raised) return vsRaiseChart(score)[ci];
+  if (seatId === 'BB') return 'check';
+  const seat = TABLES[app.tableSize].find((s) => s.id === seatId) || TABLES[app.tableSize].at(-2);
+  return openChart(score, seat.open)[ci];
+}
+
+/* ---------- drawing ---------- */
+const slot = (i) =>
+  `<button data-s="${i}" class="${i === active ? 'on' : ''}" aria-label="${i < 2 ? 'Hand' : 'Board'} card">${cards[i] === null ? '' : cardFace(cards[i])}</button>`;
+const used = () => new Set(cards.filter((c) => c !== null));
+
+function drawCards() {
+  $('qH').innerHTML = slot(0) + slot(1);
+  $('qB').innerHTML = [2, 3, 4, 5, 6].map(slot).join('');
+  const u = used();
+  $('qR').innerHTML = Array.from({ length: 13 }, (_, i) => {
+    const r = 12 - i, full = [0, 1, 2, 3].every((s) => u.has(r * 4 + s));
+    return `<button data-r="${r}" class="${pickRank === r ? 'sel' : ''}" ${full ? 'disabled' : ''}>${RANKS[r] === 'T' ? '10' : RANKS[r]}</button>`;
+  }).join('');
+  $('qS').innerHTML = [0, 1, 2, 3].map((s) => {
+    const off = pickRank !== null && u.has(pickRank * 4 + s);
+    return `<button data-u="${s}" class="${s === 1 || s === 2 ? 'r' : ''}${pickSuit === s ? ' sel' : ''}" ${off ? 'disabled' : ''} aria-label="${['spades', 'hearts', 'diamonds', 'clubs'][s]}">${SUIT_SYMBOLS[s]}</button>`;
+  }).join('');
+  $('preBox').hidden = cards.slice(2).some((c) => c !== null);
+}
+
+function drawWho() {
+  for (const id of [...picked]) if (!data.players.some((p) => p.id === id)) picked.delete(id);
+  const ps = [...data.players].sort((a, b) => a.name.localeCompare(b.name));
+  $('qWho').innerHTML = ps.length
+    ? ps.map((p) => `<button data-p="${esc(p.id)}" class="${picked.has(p.id) ? 'on' : ''}" aria-pressed="${picked.has(p.id)}">${esc(p.name)}<small>${styleOf(p).short} · ${aggrOf(p).label.toLowerCase()}</small></button>`).join('')
+    : '<span class="hint">Add the people you play with under Players, then tap them here.</span>';
+  $('oLab').textContent = picked.size ? 'Others in the hand' : 'Opponents';
+  $('styleLab').textContent = picked.size ? 'Others play' : 'They play';
+  $('oN').textContent = others;
+  $('styleBox').hidden = picked.size > 0 && others === 0;
+}
+
+function drawSeat() {
+  $('qSeat').innerHTML = seats().map((s) => `<option value="${s.id}" ${s.id === app.seat ? 'selected' : ''}>${s.name}</option>`).join('');
+  if (!seats().some((s) => s.id === app.seat)) { app.seat = 'BTN'; $('qSeat').value = 'BTN'; }
+}
+
+function place() {
+  if (pickRank === null || pickSuit === null) return drawCards();
+  const c = pickRank * 4 + pickSuit;
+  pickRank = pickSuit = null;
+  if (used().has(c) && cards[active] !== c) return drawCards();
+  cards[active] = c;
+  const next = cards.findIndex((x, i) => x === null && i > active);
+  active = next >= 0 ? next : cards.indexOf(null) >= 0 ? cards.indexOf(null) : active;
+  drawCards();
+  emit('cards');
+  schedule();
+}
+
+/* ---------- simulate ---------- */
+let job = 0, timer = 0;
+function schedule(ms = 80) { clearTimeout(timer); timer = setTimeout(run, ms); }
+
+function show(text) {
+  $('qEq').textContent = '–';
+  $('qEqL').textContent = text;
+  $('qV').className = 'vd';
+  $('qF').innerHTML = '';
+}
+
+function seatPlan(facingBet) {
+  const plan = [];
+  const notes = [];
+  for (const id of picked) {
+    const p = data.players.find((x) => x.id === id);
+    if (!p) continue;
+    let pct = styleOf(p).pct;
+    // A bet narrows what someone holds: passive players rarely bet without a hand,
+    // aggressive players bet with more.
+    if (facingBet && p.aggr === 'passive') { pct = Math.max(5, Math.round(pct / 2)); notes.push(`${p.name} is passive, so a bet from them is read as strong`); }
+    if (facingBet && p.aggr === 'aggressive') pct = Math.min(100, Math.round(pct * 1.25));
+    plan.push(pct);
+  }
+  for (let i = 0; i < others; i++) plan.push(+$('qStyle').value);
+  return { plan, notes };
+}
+
+function run() {
+  const my = ++job;
+  const hero = cards.slice(0, 2).filter((c) => c !== null);
+  const board = cards.slice(2).filter((c) => c !== null);
+  if (hero.length < 2) return show('Tap your two cards');
+  if (board.length === 1 || board.length === 2) return show('Add the rest of the flop');
+  const toCall = +$('qCall').value || 0;
+  const { plan, notes } = seatPlan(toCall > 0);
+  if (!plan.length) return show('Add at least one opponent');
+
+  const seatRanges = plan.map((pct) => rangeFor(pct)?.combos || null);
+  const pending = plan.some((pct) => pct < 100) && !getScore();
+  const runner = createEquityRun({ hero, board, opponents: plan.length, seatRanges });
+  let done = 0;
+  const step = () => {
+    if (my !== job) return;
+    const r = runner.step(CHUNK);
+    done += CHUNK;
+    render(hero, board, r, plan.length, pending, notes);
+    if (done < SIMS) setTimeout(step, 0);
+  };
+  step();
+}
+
+function render(hero, board, r, opp, pending, notes) {
+  const pot = +$('qPot').value || 0, toCall = +$('qCall').value || 0;
+  $('qEq').textContent = Math.round(r.equity * 100) + '%';
+  $('qEqL').textContent = `to win vs ${opp} opponent${opp > 1 ? 's' : ''}${pending ? ' (ranking hands…)' : ''}`;
+
+  let action, why, size = '';
+  const ci = classIndexOf(hero[0], hero[1]);
+  const chart = !board.length ? chartAction(ci, app.seat, before === 'raise') : null;
+  if (chart) {
+    action = ACT[chart];
+    const hand = HAND_CLASSES[ci].name, seat = seatName(app.seat);
+    why = before === 'raise'
+      ? chart === '3bet' ? `${hand} is strong enough to re-raise a raise.` : chart === 'call' ? `${hand} is good enough to call a raise, not to re-raise.` : `${hand} is too weak to continue against a raise.`
+      : chart === 'raise' ? `${hand} is in your opening range from this seat (${seat}). Raise to about 2.5–3 big blinds.` : chart === 'check' ? 'Nobody raised, so check and see the flop for free.' : `${hand} is outside your opening range from this seat (${seat}). Fold, or check if it's free.`;
+  } else {
+    const a = advise({ equity: r.equity, opponents: opp, pot, toCall });
+    action = a.action; why = a.why;
+    if (a.size && (a.action === 'Raise')) size = ' to ' + a.size;
+    if (a.size && a.action === 'Bet') size = ' ' + a.size;
+  }
+  const cls = { Raise: 'Raise', 'Re-raise': 'Raise', Bet: 'Bet', Call: 'Call', Check: 'Check', Fold: 'Fold' }[action] || 'Call';
+  const v = $('qV');
+  v.className = 'vd on ' + cls;
+  v.innerHTML = `<strong>${action}${size}</strong><span>${why}</span>${notes.length ? `<small>${esc(notes.join('. '))}.</small>` : ''}`;
+
+  const facts = [];
+  facts.push(['You need', toCall > 0 ? Math.round((toCall / (pot + toCall || 1)) * 100) + '%' : 'free']);
+  if (board.length >= 3) {
+    facts.push(['You have', CATEGORIES[evaluate([...hero, ...board]) >> 20]]);
+    if (board.length < 5) {
+      const o = countOuts(hero, board);
+      facts.push(['Outs', o.outs ? `${o.outs} · ${Math.round((board.length === 3 ? o.byRiver : o.nextCard) * 100)}%` : 'none']);
+    }
+  } else {
+    facts.push(['Hand', HAND_CLASSES[ci].name]);
+    facts.push(['Seat', app.seat]);
+  }
+  $('qF').innerHTML = facts.map(([k, x]) => `<div><small>${k}</small><b>${esc(x)}</b></div>`).join('');
+}
+
+/* ---------- setup ---------- */
+export function initOdds() {
+  const view = $('v-odds');
+  view.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.s !== undefined) { active = +b.dataset.s; drawCards(); return; }
+    if (b.dataset.r !== undefined) { pickRank = +b.dataset.r; place(); return; }
+    if (b.dataset.u !== undefined) { pickSuit = +b.dataset.u; place(); return; }
+    if (b.dataset.p !== undefined) {
+      const id = b.dataset.p;
+      if (picked.has(id)) picked.delete(id); else picked.add(id);
+      drawWho(); schedule(); return;
+    }
+    if (b.parentElement?.id === 'qPre') {
+      before = b.dataset.v;
+      [...b.parentElement.children].forEach((x) => x.classList.toggle('on', x === b));
+      schedule(); return;
+    }
+  });
+  $('oM').onclick = () => { others = Math.max(picked.size ? 0 : 1, others - 1); local.set('opp', others); drawWho(); schedule(); };
+  $('oP').onclick = () => { others = Math.min(9 - picked.size, others + 1); local.set('opp', others); drawWho(); schedule(); };
+  $('qStyle').onchange = () => { local.set('style', $('qStyle').value); schedule(); };
+  $('qStyle').value = local.get('style', '40');
+  $('qSeat').onchange = () => { app.seat = $('qSeat').value; local.set('seat', app.seat); emit('seat'); schedule(); };
+  $('qPot').oninput = $('qCall').oninput = () => schedule(60);
+  $('qBack').onclick = () => {
+    let i = -1;
+    for (let j = 6; j >= 0; j--) if (cards[j] !== null) { i = j; break; }
+    if (i < 0) return;
+    cards[i] = null; active = i; pickRank = pickSuit = null;
+    drawCards(); emit('cards'); schedule();
+  };
+  $('qNew').onclick = () => {
+    cards.fill(null); active = 0; pickRank = pickSuit = null;
+    $('qPot').value = $('qCall').value = '';
+    before = 'fold';
+    [...$('qPre').children].forEach((x) => x.classList.toggle('on', x.dataset.v === 'fold'));
+    drawCards(); emit('cards'); schedule();
+  };
+
+  on('players', () => { drawWho(); schedule(); });
+  on('ranking', () => schedule());
+  on('tableSize', () => { drawSeat(); schedule(); });
+  drawCards(); drawWho(); drawSeat();
+  show('Tap your two cards');
+}
