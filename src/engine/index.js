@@ -8,3 +8,4 @@ export * from './advice.js';
 export * from './positions.js';
 export * from './breakdown.js';
 export * from './practice.js';
+export * from './sizing.js';

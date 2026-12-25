@@ -5,6 +5,8 @@ import { advise } from './advice.js';
 import { rangeBreakdown } from './breakdown.js';
 import { evaluate } from './evaluator.js';
 import { CATEGORIES } from './cards.js';
+import { betPlan } from './sizing.js';
+import { countOuts } from './odds.js';
 
 /**
  * Practice spots for home cash games, graded with the same maths the app uses:
@@ -125,6 +127,47 @@ export function postflopSpot(score, rnd = Math.random, sims = 6000) {
   };
 }
 
-export function makeSpot(score, { tableSize = 9, rnd = Math.random, preflopShare = 0.4 } = {}) {
-  return rnd() < preflopShare ? preflopSpot(score, tableSize, rnd) : postflopSpot(score, rnd);
+const SIZE_OPT = { 0.33: 'Bet ⅓', 0.5: 'Bet ½', 0.75: 'Bet ¾' };
+const SIZE_ORDER = ['Bet ⅓', 'Bet ½', 'Bet ¾'];
+
+/** Nobody has bet: check, or bet how much? */
+export function sizingSpot(score, rnd = Math.random, sims = 6000) {
+  const villain = pick(VILLAINS, rnd);
+  const opponents = rnd() < 0.8 ? 1 : 2;
+  const heroRange = topPercentRange(score, 40);
+  const vRange = topPercentRange(score, villain.pct);
+  const used = new Set();
+  const r = ((rnd() * (heroRange.combos.length / 2)) | 0) * 2;
+  const hero = [heroRange.combos[r], heroRange.combos[r + 1]];
+  hero.forEach((c) => used.add(c));
+  const street = pick([3, 3, 4, 5], rnd);
+  const board = Array.from({ length: street }, () => dealFree(used, rnd));
+  const pot = pick([20, 30, 40, 60, 80, 100], rnd);
+  const run = createEquityRun({ hero, board, opponents, seatRanges: Array(opponents).fill(vRange.combos), random: rnd });
+  const equity = run.step(sims).equity;
+  const bd = rangeBreakdown(hero, board, vRange.combos);
+  const outs = street < 5 ? countOuts(hero, board).outs : 0;
+  const plan = betPlan({ equity, ahead: bd.ahead, pot, opponents, board, outs });
+  const answer = plan.action === 'Check' ? 'Check' : SIZE_OPT[plan.frac] || 'Bet ½';
+  const accept = [answer];
+  if (answer !== 'Check') {
+    const i = SIZE_ORDER.indexOf(answer);
+    if (plan.kind !== 'thin value') { if (i > 0) accept.push(SIZE_ORDER[i - 1]); if (i < 2) accept.push(SIZE_ORDER[i + 1]); }
+  } else if (plan.kind === 'pot control' && bd.ahead >= 0.55 && opponents === 1) accept.push('Bet ⅓');
+  if (plan.kind === 'thin value') accept.push('Check');
+  const made = MADE[CATEGORIES[evaluate([...hero, ...board]) >> 20]];
+  const streetName = { 3: 'the flop', 4: 'the turn', 5: 'the river' }[street];
+  const who = opponents === 1 ? villain.label : `${villain.label} and one more player`;
+  return {
+    type: 'sizing', hero, board, villain: villain.id, opponents,
+    prompt: `On ${streetName}, ${who} checked to you. The pot is ${pot}.`,
+    options: ['Check', ...SIZE_ORDER], accept: [...new Set(accept)], answer,
+    close: accept.length > 1, equity, ahead: bd.ahead, plan,
+    why: `You have ${made}. ${plan.why}`,
+  };
+}
+
+export function makeSpot(score, { tableSize = 9, rnd = Math.random } = {}) {
+  const x = rnd();
+  return x < 0.35 ? preflopSpot(score, tableSize, rnd) : x < 0.7 ? postflopSpot(score, rnd) : sizingSpot(score, rnd);
 }

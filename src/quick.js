@@ -9,7 +9,7 @@ import { initSessions } from './quick/sessions.js';
 import { initBackup } from './quick/backup.js';
 import { initTrain } from './quick/train.js';
 
-const VIEWS = { odds: 'My odds', players: 'Players', preflop: 'Preflop', train: 'Train', sessions: 'Sessions' };
+const VIEWS = { odds: 'My odds', players: 'Players', preflop: 'Preflop', train: 'Learn', sessions: 'Sessions' };
 
 function route() {
   const h = location.hash.slice(1);

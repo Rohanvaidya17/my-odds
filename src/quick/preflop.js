@@ -27,7 +27,7 @@ function draw() {
     $('fGrid').innerHTML = '';
     return;
   }
-  const acts = HAND_CLASSES.map((_, i) => chartAction(i, app.seat, sit === 'raise'));
+  const acts = HAND_CLASSES.map((_, i) => chartAction(i, app.seat, sit === 'raise' ? 'raise' : 'fold'));
   const me = myClass();
   const seat = seats.find((s) => s.id === app.seat);
   const head = sit === 'raise'

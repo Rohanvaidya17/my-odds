@@ -1,10 +1,11 @@
-import { HAND_CLASSES, classIndexOf, preflopSpot, postflopSpot } from '../engine/index.js';
+import { HAND_CLASSES, classIndexOf, preflopSpot, postflopSpot, sizingSpot } from '../engine/index.js';
+import { LESSONS } from './lessons.js';
 import { cardFace } from '../ui/cardFace.js';
 import { $, esc, app, local, on } from './app.js';
 import { getScore } from './ranking.js';
 
 const KEY = 'train.v1';
-const blank = () => ({ played: 0, correct: 0, streak: 0, best: 0, pre: [0, 0], post: [0, 0] });
+const blank = () => ({ played: 0, correct: 0, streak: 0, best: 0, pre: [0, 0], post: [0, 0], size: [0, 0] });
 let stats = { ...blank(), ...local.get(KEY, {}) };
 let mode = local.get('train.mode', 'mix');
 let spot = null;
@@ -27,8 +28,9 @@ function cards(list) {
 function next() {
   const score = getScore();
   if (!score) return;
-  const kind = mode === 'pre' ? 'pre' : mode === 'post' ? 'post' : Math.random() < 0.4 ? 'pre' : 'post';
-  spot = kind === 'pre' ? preflopSpot(score, app.tableSize) : postflopSpot(score);
+  const x = Math.random();
+  const kind = mode !== 'mix' ? mode : x < 0.35 ? 'pre' : x < 0.7 ? 'post' : 'size';
+  spot = kind === 'pre' ? preflopSpot(score, app.tableSize) : kind === 'post' ? postflopSpot(score) : sizingSpot(score);
   answered = false;
   const hand = HAND_CLASSES[classIndexOf(spot.hero[0], spot.hero[1])].name;
   $('tSpot').innerHTML = `
@@ -45,7 +47,8 @@ function answer(choice) {
   if (answered || !spot) return;
   answered = true;
   const ok = spot.accept.includes(choice);
-  const bucket = spot.type === 'preflop' ? 'pre' : 'post';
+  const bucket = spot.type === 'preflop' ? 'pre' : spot.type === 'sizing' ? 'size' : 'post';
+  stats[bucket] ||= [0, 0];
   stats.played++;
   stats[bucket][1]++;
   if (ok) { stats.correct++; stats[bucket][0]++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); }
@@ -61,14 +64,71 @@ function answer(choice) {
   const fb = $('tFb');
   fb.className = 'card ' + (ok ? 'ok' : 'no');
   fb.innerHTML = `<strong>${head}</strong><span>${esc(spot.why)}</span>` +
-    (spot.close ? '<span class="fine">This one is close, so either answer counts.</span>' : '');
+    (spot.close ? `<span class="fine">${spot.type === 'sizing' ? 'Sizing is a range, not one number: the sizes marked green all count.' : 'This one is close, so either answer counts.'}</span>` : '');
   fb.hidden = false;
   $('tNext').hidden = false;
   drawStats();
   $('tNext').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
+/* ---------- lessons ---------- */
+let done = new Set(local.get('lessons.v1', []));
+let openLesson = null;
+
+function drawLessons() {
+  const box = $('tLessons');
+  if (openLesson !== null) {
+    const L = LESSONS[openLesson];
+    box.innerHTML = `<article class="card lesson">
+      <span class="meta">Lesson ${openLesson + 1} of ${LESSONS.length}</span>
+      <h3>${esc(L.title)}</h3>
+      <p>${esc(L.idea)}</p>
+      <p class="ex"><b>Example:</b> ${esc(L.example)}</p>
+      <p class="q">${esc(L.q)}</p>
+      <div class="lopts">${L.options.map((o, i) => `<button data-a="${i}">${esc(o)}</button>`).join('')}</div>
+      <div id="lFb" hidden></div>
+      <div class="acts"><button id="lBack">All lessons</button><button class="go" id="lNext">${openLesson + 1 < LESSONS.length ? 'Next lesson' : 'Done'}</button></div>
+    </article>`;
+    return;
+  }
+  box.innerHTML = `<p class="sub2">${done.size} of ${LESSONS.length} done. Each lesson is one idea, an example and a quick check.</p>` +
+    LESSONS.map((L, i) => `<button class="card lrow" data-l="${i}"><span class="n">${done.has(L.id) ? '✓' : i + 1}</span><span>${esc(L.title)}</span></button>`).join('');
+}
+
+function lessonAnswer(i) {
+  const L = LESSONS[openLesson];
+  const ok = i === L.answer;
+  $('tLessons').querySelectorAll('.lopts button').forEach((b) => {
+    b.disabled = true;
+    if (+b.dataset.a === L.answer) b.classList.add('right');
+    else if (+b.dataset.a === i) b.classList.add('wrong');
+  });
+  const fb = $('lFb');
+  fb.className = 'card ' + (ok ? 'ok' : 'no');
+  fb.innerHTML = `<strong>${ok ? 'Right' : 'Not quite'}</strong><span>${esc(L.explain)}</span>`;
+  fb.hidden = false;
+  if (ok) { done.add(L.id); local.set('lessons.v1', [...done]); }
+}
+
+function setView(v) {
+  $('tView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  $('tLessons').hidden = v !== 'lessons';
+  $('tPractice').hidden = v !== 'practice';
+  local.set('train.view', v);
+  if (v === 'lessons') drawLessons();
+}
+
 export function initTrain() {
+  $('tView').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+  $('tLessons').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.l !== undefined) { openLesson = +b.dataset.l; drawLessons(); window.scrollTo(0, 0); return; }
+    if (b.dataset.a !== undefined) return lessonAnswer(+b.dataset.a);
+    if (b.id === 'lBack') { openLesson = null; drawLessons(); return; }
+    if (b.id === 'lNext') { openLesson = openLesson + 1 < LESSONS.length ? openLesson + 1 : null; drawLessons(); window.scrollTo(0, 0); }
+  });
+  setView(local.get('train.view', 'practice'));
   $('tOpts').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) answer(b.dataset.o);

@@ -20,7 +20,8 @@ npm run build     # static site in dist/, deploy anywhere
 - **Odds:** tap your cards and the board and get your win % and a suggestion. Before the flop it comes from the seat charts; after the flop, from equity and pot odds. Pick saved players under "In the hand" and each one is simulated with their own range. A bet from a passive player is read as strong, and one from an aggressive player as wider.
 - **Players:** private notes on regulars: which hands they play (any, loose, normal, tight or very tight), how they bet, and free-text notes.
 - **Preflop:** open-raise charts for every seat at a 9-handed or 6-max table, plus a chart for facing a raise.
-- **Train:** practice spots from home cash games (preflop by seat, and facing bets after the flop). You pick fold, call or raise; it scores you, tracks your streak and explains the right play.
+- **Bet sizing:** when nobody has bet, the Odds tab says bet or check and how much, based on how far ahead you are, the board texture (wet or dry) and the number of players. Preflop it sizes raises over limpers (3 BB + 1 per limper) and re-raises; facing a bet it sizes raises (3× on dry boards, 3.5× on wet).
+- **Learn:** practice spots from home cash games (preflop by seat, facing bets after the flop, and bet-sizing drills), plus 12 short lessons, each with one idea, an example and a check question. You pick fold, call or raise; it scores you, tracks your streak and explains the right play.
 - **Who's beating you:** after the flop, the Odds tab shows which of an opponent's likely hands are ahead of you right now, and what share of their range you beat.
 - **Sessions:** live session tracking with rebuys, a stack check against your stop-loss, past sessions, bankroll stats and a graph.
 
@@ -60,6 +61,7 @@ src/
     advice.js         fold / check / call / bet / raise from equity and price
     breakdown.js      who's beating you: your hand vs every combo in a range
     practice.js       practice spot generator and grading
+    sizing.js         board texture, bet-or-check plan with size, raise sizes
     index.js          re-exports everything
   ui/                 one module per section of the page
     state.js          table slots + change notifier
@@ -71,7 +73,7 @@ src/
   sw-template.js      offline cache; vite.config.js fills in the file list
 public/               manifest.webmanifest and app icons
   quick/              phone app: app.js (shared), store.js (storage), ranking.js,
-                      odds.js, players.js, preflop.js, train.js, sessions.js, backup.js
+                      odds.js, players.js, preflop.js, train.js, lessons.js, sessions.js, backup.js
 test/                 node:test suites for the engine
 ```
 
