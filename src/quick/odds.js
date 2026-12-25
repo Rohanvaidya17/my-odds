@@ -11,7 +11,7 @@ import { rangeFor, getScore } from './ranking.js';
 
 const SIMS = 30000, CHUNK = 6000;
 const cards = app.cards;
-let active = 0, pickRank = null, pickSuit = null;
+let active = 0;
 let others = local.get('opp', 1);
 let before = 'fold'; // preflop: 'fold' | 'limp1' | 'limp2' | 'raise'
 let lastBeat = null; // rangeBreakdown for the current board
@@ -43,15 +43,15 @@ const used = () => new Set(cards.filter((c) => c !== null));
 function drawCards() {
   $('qH').innerHTML = slot(0) + slot(1);
   $('qB').innerHTML = [2, 3, 4, 5, 6].map(slot).join('');
+  // Card keyboard: one tap per card. Rows by suit, four-colour so hearts and
+  // diamonds are easy to tell apart at a glance.
   const u = used();
-  $('qR').innerHTML = Array.from({ length: 13 }, (_, i) => {
-    const r = 12 - i, full = [0, 1, 2, 3].every((s) => u.has(r * 4 + s));
-    return `<button data-r="${r}" class="${pickRank === r ? 'sel' : ''}" ${full ? 'disabled' : ''}>${RANKS[r] === 'T' ? '10' : RANKS[r]}</button>`;
-  }).join('');
-  $('qS').innerHTML = [0, 1, 2, 3].map((s) => {
-    const off = pickRank !== null && u.has(pickRank * 4 + s);
-    return `<button data-u="${s}" class="${s === 1 || s === 2 ? 'r' : ''}${pickSuit === s ? ' sel' : ''}" ${off ? 'disabled' : ''} aria-label="${['spades', 'hearts', 'diamonds', 'clubs'][s]}">${SUIT_SYMBOLS[s]}</button>`;
-  }).join('');
+  $('qK').innerHTML = [0, 1, 2, 3].map((st) => Array.from({ length: 13 }, (_, i) => {
+    const c = (12 - i) * 4 + st;
+    const mine = cards[active] === c;
+    const off = u.has(c) && !mine;
+    return `<button data-c="${c}" class="k s${st}${mine ? ' sel' : ''}" ${off ? 'disabled' : ''} aria-label="${RANKS[c >> 2]} of ${['spades', 'hearts', 'diamonds', 'clubs'][st]}">${RANKS[c >> 2] === 'T' ? '10' : RANKS[c >> 2]}<i>${SUIT_SYMBOLS[st]}</i></button>`;
+  }).join('')).join('');
   $('preBox').hidden = cards.slice(2).some((c) => c !== null);
 }
 
@@ -72,11 +72,9 @@ function drawSeat() {
   if (!seats().some((s) => s.id === app.seat)) { app.seat = 'BTN'; $('qSeat').value = 'BTN'; }
 }
 
-function place() {
-  if (pickRank === null || pickSuit === null) return drawCards();
-  const c = pickRank * 4 + pickSuit;
-  pickRank = pickSuit = null;
-  if (used().has(c) && cards[active] !== c) return drawCards();
+function place(c) {
+  if (cards[active] === c) { cards[active] = null; drawCards(); emit('cards'); schedule(); return; }
+  if (used().has(c)) return;
   cards[active] = c;
   const next = cards.findIndex((x, i) => x === null && i > active);
   active = next >= 0 ? next : cards.indexOf(null) >= 0 ? cards.indexOf(null) : active;
@@ -89,7 +87,14 @@ function place() {
 let job = 0, timer = 0;
 function schedule(ms = 80) { clearTimeout(timer); timer = setTimeout(run, ms); }
 
+function bar(eq, text, cls = '') {
+  $('qBarEq').textContent = eq;
+  $('qBarAct').textContent = text;
+  $('qBar').className = 'abar ' + cls;
+}
+
 function show(text) {
+  bar('–', text);
   $('qBeat').hidden = true;
   $('qNext').hidden = true;
   $('qEq').textContent = '–';
@@ -231,6 +236,7 @@ function render(hero, board, r, opp, pending, notes) {
   const cls = { Raise: 'Raise', 'Re-raise': 'Raise', Bet: 'Bet', Call: 'Call', Check: 'Check', Fold: 'Fold' }[action] || 'Call';
   const v = $('qV');
   v.className = 'vd on ' + cls;
+  bar(Math.round(r.equity * 100) + '%', action + size, cls);
   v.innerHTML = `<strong>${action}${size}</strong><span>${why}</span>${notes.length ? `<small>${esc(notes.join('. '))}.</small>` : ''}`;
 
   const facts = [];
@@ -255,8 +261,7 @@ export function initOdds() {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.s !== undefined) { active = +b.dataset.s; drawCards(); return; }
-    if (b.dataset.r !== undefined) { pickRank = +b.dataset.r; place(); return; }
-    if (b.dataset.u !== undefined) { pickSuit = +b.dataset.u; place(); return; }
+    if (b.dataset.c !== undefined) { place(+b.dataset.c); return; }
     if (b.dataset.p !== undefined) {
       const id = b.dataset.p;
       if (picked.has(id)) picked.delete(id); else picked.add(id);
@@ -278,11 +283,12 @@ export function initOdds() {
     let i = -1;
     for (let j = 6; j >= 0; j--) if (cards[j] !== null) { i = j; break; }
     if (i < 0) return;
-    cards[i] = null; active = i; pickRank = pickSuit = null;
+    cards[i] = null; active = i;
     drawCards(); emit('cards'); schedule();
   };
+  $('qBar').onclick = () => $('qV').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   $('qNew').onclick = () => {
-    cards.fill(null); active = 0; pickRank = pickSuit = null;
+    cards.fill(null); active = 0;
     $('qPot').value = $('qCall').value = '';
     before = 'fold';
     [...$('qPre').children].forEach((x) => x.classList.toggle('on', x.dataset.v === 'fold'));

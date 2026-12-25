@@ -87,3 +87,4 @@ th:first-child,td:first-child{text-align:start}
 #grid button:hover{outline:2px solid #fff}
 @media(max-width:520px){#grid button small{display:none}}
 footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px}
+.cd.dia{color:#1f5fd1}.cd.clu{color:#14803c}

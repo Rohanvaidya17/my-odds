@@ -14,7 +14,7 @@ const STEPS = [
   {
     tab: 'odds', title: 'Odds: your coach at the table',
     body: [
-      '<b>Enter cards:</b> tap a rank, then a suit. Your two cards go first, then the board as it\'s dealt. <b>Undo card</b> fixes a mistake, and <b>New hand</b> clears everything.',
+      '<b>Enter cards:</b> tap each card on the card keyboard, one tap per card. Your two cards go first, then the board as it\'s dealt. The bar at the top always shows your win % and the move. <b>Undo card</b> fixes a mistake, and <b>New hand</b> clears everything.',
       '<b>Set the table:</b> tap the players in the hand (from your Players notes), or use the <b>−/+</b> for unknown players and pick how they play. Choose your seat, and before the flop tap what happened before you: folded, limpers, or a raise.',
       '<b>Add the money:</b> the pot (including any bet) and how much you have to call. Leave "To call" empty if nobody has bet.',
       '<b>Read the answer:</b> the big % is your chance to win. Under it is the move, with the exact amount to bet or raise and the reason why.',

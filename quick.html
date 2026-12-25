@@ -22,6 +22,24 @@
 
   <!-- ODDS -->
   <section id="v-odds" class="view">
+    <button class="abar" id="qBar" type="button" aria-live="polite"><b id="qBarEq">–</b><span id="qBarAct">Tap your two cards</span></button>
+    <section class="cards">
+      <div class="row"><span>Hand</span><div id="qH" class="sl"></div></div>
+      <div class="row"><span>Board</span><div id="qB" class="sl"></div></div>
+    </section>
+    <div id="qK" class="kbd" aria-label="Card keyboard"></div>
+    <div class="acts"><button id="qBack">Undo card</button><button id="qNew" class="go">New hand</button></div>
+
+    <section class="nums">
+      <label>Pot<input id="qPot" type="number" inputmode="decimal" min="0" placeholder="incl. bets"></label>
+      <label>To call<input id="qCall" type="number" inputmode="decimal" min="0" placeholder="0"></label>
+      <div id="preBox" class="wide"><span class="lab">Before you</span><div class="seg wrap" id="qPre"><button data-v="fold" class="on">Folded</button><button data-v="limp1">1 limper</button><button data-v="limp2">2+ limpers</button><button data-v="raise">Raised</button></div></div>
+      <label>Your seat<select id="qSeat"></select></label>
+      <div class="wide who"><span class="lab">In the hand</span><div id="qWho" class="chips"></div></div>
+      <div class="opp"><span id="oLab">Opponents</span><button id="oM" aria-label="Fewer">−</button><b id="oN">1</b><button id="oP" aria-label="More">+</button></div>
+      <label class="wide" id="styleBox"><span id="styleLab">They play</span><select id="qStyle"><option value="100">Any two cards</option><option value="60">Loose (top 60%)</option><option value="40" selected>Normal (top 40%)</option><option value="20">Tight (top 20%)</option><option value="10">Very tight (top 10%)</option></select></label>
+    </section>
+
     <section class="res" aria-live="polite">
       <div class="pct"><b id="qEq">–</b><span id="qEqL">Tap your two cards</span></div>
       <div class="vd" id="qV"></div>
@@ -29,28 +47,6 @@
       <div class="beat" id="qBeat" hidden></div>
       <div class="nextc" id="qNext" hidden></div>
     </section>
-
-    <section class="cards">
-      <div class="row"><span>Hand</span><div id="qH" class="sl"></div></div>
-      <div class="row"><span>Board</span><div id="qB" class="sl"></div></div>
-    </section>
-
-    <section class="pick">
-      <div id="qR" class="ranks"></div>
-      <div id="qS" class="suits"></div>
-    </section>
-
-    <section class="nums">
-      <div class="wide who"><span class="lab">In the hand</span><div id="qWho" class="chips"></div></div>
-      <div class="opp"><span id="oLab">Opponents</span><button id="oM" aria-label="Fewer">−</button><b id="oN">1</b><button id="oP" aria-label="More">+</button></div>
-      <label class="wide" id="styleBox"><span id="styleLab">They play</span><select id="qStyle"><option value="100">Any two cards</option><option value="60">Loose (top 60%)</option><option value="40" selected>Normal (top 40%)</option><option value="20">Tight (top 20%)</option><option value="10">Very tight (top 10%)</option></select></label>
-      <label>Your seat<select id="qSeat"></select></label>
-      <div id="preBox" class="wide"><span class="lab">Before you</span><div class="seg wrap" id="qPre"><button data-v="fold" class="on">Folded</button><button data-v="limp1">1 limper</button><button data-v="limp2">2+ limpers</button><button data-v="raise">Raised</button></div></div>
-      <label>Pot<input id="qPot" type="number" inputmode="decimal" min="0" placeholder="incl. bets"></label>
-      <label>To call<input id="qCall" type="number" inputmode="decimal" min="0" placeholder="0"></label>
-    </section>
-
-    <div class="acts"><button id="qBack">Undo card</button><button id="qNew" class="go">New hand</button></div>
     <p class="fine">Win % is simulated against the hands each opponent is likely to play, from your player notes or the "They play" setting. Before the flop the suggestion comes from the seat charts; after it, from equity and pot odds. It doesn't account for stack sizes or bet timing. For study and home games; most real-money sites and casinos ban odds tools during a hand.</p>
   </section>
 
