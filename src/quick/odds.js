@@ -1,6 +1,7 @@
 import {
   RANKS, SUIT_SYMBOLS, CATEGORIES, HAND_CLASSES, TABLES,
   evaluate, createEquityRun, countOuts, advise, openChart, vsRaiseChart, classIndexOf,
+  rangeBreakdown, ALL_COMBOS, PLURAL,
 } from '../engine/index.js';
 import { cardFace } from '../ui/cardFace.js';
 import { $, esc, app, local, on, emit, styleOf, aggrOf } from './app.js';
@@ -83,6 +84,7 @@ let job = 0, timer = 0;
 function schedule(ms = 80) { clearTimeout(timer); timer = setTimeout(run, ms); }
 
 function show(text) {
+  $('qBeat').hidden = true;
   $('qEq').textContent = '–';
   $('qEqL').textContent = text;
   $('qV').className = 'vd';
@@ -117,6 +119,7 @@ function run() {
   if (!plan.length) return show('Add at least one opponent');
 
   const seatRanges = plan.map((pct) => rangeFor(pct)?.combos || null);
+  drawBeat(hero, board, seatRanges[0], plan[0], plan.length);
   const pending = plan.some((pct) => pct < 100) && !getScore();
   const runner = createEquityRun({ hero, board, opponents: plan.length, seatRanges });
   let done = 0;
@@ -128,6 +131,27 @@ function run() {
     if (done < SIMS) setTimeout(step, 0);
   };
   step();
+}
+
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+/** Who’s ahead of you right now, against the first opponent's likely hands. */
+function drawBeat(hero, board, combos, pctRange, opp) {
+  const box = $('qBeat');
+  if (board.length < 3) { box.hidden = true; return; }
+  const b = rangeBreakdown(hero, board, combos || ALL_COMBOS);
+  const first = [...picked].map((id) => data.players.find((p) => p.id === id)).find(Boolean);
+  const who = first ? esc(first.name) + '’s' : opp > 1 ? 'the first opponent’s' : 'their';
+  const p = (x) => Math.round(x * 100) + '%';
+  const groups = b.beatenBy.slice(0, 4).map((g) => {
+    const shown = g.hands.slice(0, 6).join(' ');
+    const more = g.hands.length > 6 ? ` +${g.hands.length - 6}` : '';
+    return `<div class="grp"><span>${cap(PLURAL[g.category] || g.category)}</span><code>${shown}${more}</code><em>${p(g.combos / (b.total || 1))}</em></div>`;
+  }).join('');
+  box.innerHTML = `<div class="head">Right now you're ahead of <b>${p(b.ahead)}</b> of ${who} likely hands${pctRange < 100 ? ` (top ${pctRange}%)` : ''}.</div>
+    <div class="barx" aria-hidden="true"><i class="a" style="width:${b.ahead * 100}%"></i><i class="t" style="width:${b.tie * 100}%"></i><i class="b" style="width:${b.behind * 100}%"></i></div>
+    ${b.beatenBy.length ? `<span class="fine" style="margin:0">Hands that beat you now${board.length < 5 ? ' (more cards can change this)' : ''}:</span>${groups}` : '<span class="fine" style="margin:0">Nothing they play beats you right now.</span>'}`;
+  box.hidden = false;
 }
 
 function render(hero, board, r, opp, pending, notes) {

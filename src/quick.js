@@ -7,8 +7,9 @@ import { initPlayers } from './quick/players.js';
 import { initPreflop } from './quick/preflop.js';
 import { initSessions } from './quick/sessions.js';
 import { initBackup } from './quick/backup.js';
+import { initTrain } from './quick/train.js';
 
-const VIEWS = { odds: 'My odds', players: 'Players', preflop: 'Preflop', sessions: 'Sessions' };
+const VIEWS = { odds: 'My odds', players: 'Players', preflop: 'Preflop', train: 'Train', sessions: 'Sessions' };
 
 function route() {
   const h = location.hash.slice(1);
@@ -28,6 +29,7 @@ initPlayers();
 initPreflop();
 initSessions();
 initBackup();
+initTrain();
 window.addEventListener('hashchange', route);
 route();
 $('sync').textContent = SYNC[status];

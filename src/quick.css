@@ -119,3 +119,37 @@ body.q{min-height:100vh;background:radial-gradient(140% 60% at 50% 0,#17664a 0,v
 .q{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 .q button,.q .tabs a{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .q header.qh{background:none;border:0;padding:6px 0 0}
+/* five tabs */
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs a{font-size:11px}
+/* who's beating you */
+.beat{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.beat .head{font-size:15px}
+.beat .head b{font-size:17px}
+.beat .barx{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.08)}
+.beat .barx i{display:block;height:100%}
+.beat .barx .a{background:#7fe0ae}.beat .barx .t{background:#c9d4ce}.beat .barx .b{background:#ff8a80}
+.beat .grp{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:8px;font-size:14px;align-items:baseline}
+.beat .grp span:first-child{color:var(--mute)}
+.beat .grp em{font-style:normal;color:var(--mute);font-size:13px}
+.beat .grp code{font-family:inherit;font-weight:600;overflow-wrap:anywhere}
+/* train */
+.kv3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv3 div{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kv3 small{display:block;color:var(--mute);font-size:13px}
+.kv3 b{font-size:22px;font-variant-numeric:tabular-nums}
+.spot{display:grid;gap:12px}
+.spot .prompt{font-size:18px;font-weight:600;margin:0}
+.spot .rowc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.spot .rowc span.l{color:var(--mute);font-size:13px;width:3.6em}
+.spot .c{width:46px;aspect-ratio:5/7;display:grid}
+.spot .c .cd{font-size:19px}
+.tOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tOpts button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);font-size:18px;font-weight:600}
+.tOpts button.right{background:#1d8a5e;border-color:#7fe0ae}
+.tOpts button.wrong{background:var(--red);border-color:var(--red)}
+.tOpts button:disabled{opacity:1}
+#tFb{display:grid;gap:6px}
+#tFb strong{font-family:"DM Serif Display",serif;font-weight:400;font-size:28px;line-height:1.1}
+#tFb.ok strong{color:#7fe0ae}#tFb.no strong{color:#ff8a80}
+.linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;padding:0;font-size:13px;cursor:pointer}

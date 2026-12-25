@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a2a20">
 <title>My odds</title>
-<meta name="claude:search" content="A phone poker companion for Texas Hold'em. Tap your cards and the board to get your win percentage and a fold, call or raise suggestion; keep private notes on the players you face, see which hands to play from each seat, and log sessions to track your bankroll. Dark felt-green poker table look.">
+<meta name="claude:search" content="A phone poker companion for Texas Hold'em. Tap your cards and the board to get your win percentage and a fold, call or raise suggestion; practise real spots with instant feedback, keep private notes on the players you face, see which hands to play from each seat, and log sessions to track your bankroll. Dark felt-green poker table look.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icons/favicon-64.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -26,6 +26,7 @@
       <div class="pct"><b id="qEq">–</b><span id="qEqL">Tap your two cards</span></div>
       <div class="vd" id="qV"></div>
       <div class="facts" id="qF"></div>
+      <div class="beat" id="qBeat" hidden></div>
     </section>
 
     <section class="cards">
@@ -77,6 +78,17 @@
     <p class="fine">Starting points, not rules. Hands are ranked by simulation (heads-up and four-way equity), and seat widths follow common guidance. Play tighter against strong players and wider against passive ones.</p>
   </section>
 
+  <!-- TRAIN -->
+  <section id="v-train" class="view" hidden>
+    <div class="kv3" id="tStats"></div>
+    <div class="seg" id="tMode"><button data-v="mix" class="on">Mixed</button><button data-v="pre">Preflop</button><button data-v="post">After the flop</button></div>
+    <div class="card spot" id="tSpot"><p class="sub2">Getting the practice table ready…</p></div>
+    <div class="tOpts" id="tOpts"></div>
+    <div class="card" id="tFb" hidden></div>
+    <button class="big-btn" id="tNext" hidden>Next spot</button>
+    <p class="fine">Spots come from home cash games. Preflop answers follow the seat charts; after the flop, the answer comes from your equity against that player's likely hands and the pot odds. Close spots, within 4 points of the line, accept either answer. <button type="button" id="tReset" class="linkbtn">Reset my score</button></p>
+  </section>
+
   <!-- SESSIONS -->
   <section id="v-sessions" class="view" hidden>
     <div id="sLive"></div>
@@ -117,6 +129,7 @@
   <a href="#odds" data-t="odds"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>Odds</a>
   <a href="#players" data-t="players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Players</a>
   <a href="#preflop" data-t="preflop"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Preflop</a>
+  <a href="#train" data-t="train"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Train</a>
   <a href="#sessions" data-t="sessions"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/></svg>Sessions</a>
 </nav>
 <script type="module" src="/src/quick.js"></script>
