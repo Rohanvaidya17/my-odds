@@ -29,6 +29,15 @@ npm run build     # static site in dist/, deploy anywhere
 
 Run locally, the app saves to the browser's localStorage. Published as a Claude artifact, it saves to the viewer's private area of the artifact database (`data/users/<id>/…`), which only that viewer can read, and syncs across devices. See `src/quick/store.js`.
 
+## Production notes
+
+- **Instant start:** the 169-hand ranking (used for opponent ranges, seat charts and practice) is precomputed by `npm run gen:ranking` into `src/engine/ranking-data.js` (100k heads-up + 40k four-way deals per hand, seeded), so phones do no warm-up and all get identical charts.
+- **Updates:** the service worker checks for a new version whenever the app comes to the foreground and shows an "Update" prompt.
+- **Errors:** any unexpected error shows a "Something went wrong, Reload" prompt instead of failing silently.
+- **Security:** `vercel.json` sets a strict Content Security Policy and other security headers; the app loads nothing from other sites.
+- **CI:** `.github/workflows/ci.yml` runs the tests and a production build on every push.
+- **Privacy:** no analytics, ads or accounts. Data lives in the browser (or the viewer's private Claude storage in the artifact version).
+
 ## Install it on your phone
 
 My odds is a Progressive Web App: once it's hosted on an HTTPS address you can add it to your home screen, and it opens full-screen with its own icon and works with no signal.

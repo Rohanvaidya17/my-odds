@@ -6,6 +6,15 @@
 <meta name="theme-color" content="#0a2a20">
 <title>My odds</title>
 <meta name="claude:search" content="A phone poker companion for Texas Hold'em. Tap your cards and the board to get your win percentage and a fold, call or raise suggestion; practise real spots with instant feedback, keep private notes on the players you face, see which hands to play from each seat, and log sessions to track your bankroll. Dark felt-green poker table look.">
+<meta name="description" content="Your poker coach for Texas Hold'em: real win odds, fold/call/raise advice with bet sizes, player notes, seat charts, practice vs bots and lessons. Works offline.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="My odds: poker coach">
+<meta property="og:description" content="Real win odds, fold/call/raise advice with bet sizes, practice vs bots and lessons. Free, works offline.">
+<meta property="og:url" content="https://my-odds.vercel.app/">
+<meta property="og:image" content="https://my-odds.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icons/favicon-64.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -18,7 +27,7 @@
 </head>
 <body class="q">
 <main>
-  <header class="qh"><h1 id="vTitle">My odds</h1><span id="sync" class="sync"></span><button id="help" class="help" aria-label="How to use this screen">?</button><a href="./index.html">Full tool</a></header>
+  <header class="qh"><h1 id="vTitle">My odds</h1><span id="sync" class="sync"></span><button id="help" class="help" aria-label="How to use this screen">?</button><button id="gear" class="help" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 
   <!-- ODDS -->
   <section id="v-odds" class="view">
@@ -33,12 +42,18 @@
     <section class="nums">
       <label>Pot<input id="qPot" type="number" inputmode="decimal" min="0" placeholder="incl. bets"></label>
       <label>To call<input id="qCall" type="number" inputmode="decimal" min="0" placeholder="0"></label>
+      <div class="wide chipsrow" id="qBetChips"><span class="lab">They bet</span><button data-f="0.33">⅓ pot</button><button data-f="0.5">½ pot</button><button data-f="0.75">¾ pot</button><button data-f="1">Pot</button><button data-f="0" class="clr">None</button></div>
       <div id="preBox" class="wide"><span class="lab">Before you</span><div class="seg wrap" id="qPre"><button data-v="fold" class="on">Folded</button><button data-v="limp1">1 limper</button><button data-v="limp2">2+ limpers</button><button data-v="raise">Raised</button></div></div>
+    </section>
+    <details class="card setup" id="qSetup">
+      <summary><span class="lab" style="margin:0">Table</span><span id="qSetupSum"></span></summary>
+      <div class="nums" style="margin-top:12px">
       <label>Your seat<select id="qSeat"></select></label>
       <div class="wide who"><span class="lab">In the hand</span><div id="qWho" class="chips"></div></div>
       <div class="opp"><span id="oLab">Opponents</span><button id="oM" aria-label="Fewer">−</button><b id="oN">1</b><button id="oP" aria-label="More">+</button></div>
       <label class="wide" id="styleBox"><span id="styleLab">They play</span><select id="qStyle"><option value="100">Any two cards</option><option value="60">Loose (top 60%)</option><option value="40" selected>Normal (top 40%)</option><option value="20">Tight (top 20%)</option><option value="10">Very tight (top 10%)</option></select></label>
-    </section>
+      </div>
+    </details>
 
     <section class="res" aria-live="polite">
       <div class="pct"><b id="qEq">–</b><span id="qEqL">Tap your two cards</span></div>
@@ -148,6 +163,24 @@
     <div class="acts"><button id="gBack">Back</button><button id="gNext" class="go">Next</button></div>
   </div>
 </div>
+
+<div id="sheet" class="guide" role="dialog" aria-modal="true" aria-labelledby="sTitle" hidden>
+  <div class="gcard">
+    <div class="gtop"><h2 id="sTitle" style="margin:0">Settings</h2><button id="sClose" class="linkbtn">Done</button></div>
+    <div class="form" style="margin:0">
+      <div><span class="lab">Table size (seat names and charts)</span><div class="seg" id="setSize"><button data-v="9">Full ring (9)</button><button data-v="6">6-max</button></div></div>
+      <label>Unknown players usually play<select id="setStyle"><option value="100">Any two cards</option><option value="60">Loose (top 60%)</option><option value="40">Normal (top 40%)</option><option value="20">Tight (top 20%)</option><option value="10">Very tight (top 10%)</option></select></label>
+      <label class="tog" style="font-size:16px;color:var(--ink)"><input type="checkbox" id="setHaptics"> Vibrate on taps (Android)</label>
+      <div class="acts"><button id="setTour">Show the tour</button><button id="setBackup">Back up data</button></div>
+      <a class="linkrow" href="./index.html">Open the full calculator</a>
+      <button id="setReset" class="danger">Reset all app data on this device</button>
+      <div class="about"><b>My odds <span id="ver"></span></b>
+        <span>Your players, sessions and practice scores are saved only on your device (or privately in your Claude account in the Claude version). No ads, no tracking, no account needed.</span>
+        <span>Odds are exact for the cards you can see. Advice is a guide based on equity, pot odds and common strategy, not a guarantee. Play responsibly, and only use it where tools like this are allowed.</span></div>
+    </div>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
 <nav class="tabs" aria-label="Sections">
   <a href="#odds" data-t="odds"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>Odds</a>

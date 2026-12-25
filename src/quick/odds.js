@@ -5,7 +5,7 @@ import {
   flopOdds, nextCardOdds, SUIT_SYMBOLS as SYM,
 } from '../engine/index.js';
 import { cardFace } from '../ui/cardFace.js';
-import { $, esc, app, local, on, emit, styleOf, aggrOf } from './app.js';
+import { $, esc, app, local, on, emit, styleOf, aggrOf, haptic } from './app.js';
 import { data } from './store.js';
 import { rangeFor, getScore } from './ranking.js';
 
@@ -65,11 +65,21 @@ function drawWho() {
   $('styleLab').textContent = picked.size ? 'Others play' : 'They play';
   $('oN').textContent = others;
   $('styleBox').hidden = picked.size > 0 && others === 0;
+  drawSetupSummary();
+}
+
+function drawSetupSummary() {
+  const names = [...picked].map((id) => data.players.find((p) => p.id === id)?.name).filter(Boolean);
+  const n = names.length + others;
+  const style = $('qStyle').selectedOptions[0]?.textContent.replace(/ \(.*\)/, '').toLowerCase() || 'normal';
+  const who = names.length ? names.join(', ') + (others ? ` + ${others} more` : '') : `${n} opponent${n === 1 ? '' : 's'}, ${style}`;
+  $('qSetupSum').textContent = `${seatName(app.seat)} · ${who}`;
 }
 
 function drawSeat() {
   $('qSeat').innerHTML = seats().map((s) => `<option value="${s.id}" ${s.id === app.seat ? 'selected' : ''}>${s.name}</option>`).join('');
   if (!seats().some((s) => s.id === app.seat)) { app.seat = 'BTN'; $('qSeat').value = 'BTN'; }
+  drawSetupSummary();
 }
 
 function place(c) {
@@ -261,7 +271,7 @@ export function initOdds() {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.s !== undefined) { active = +b.dataset.s; drawCards(); return; }
-    if (b.dataset.c !== undefined) { place(+b.dataset.c); return; }
+    if (b.dataset.c !== undefined) { haptic(); place(+b.dataset.c); return; }
     if (b.dataset.p !== undefined) {
       const id = b.dataset.p;
       if (picked.has(id)) picked.delete(id); else picked.add(id);
@@ -275,10 +285,26 @@ export function initOdds() {
   });
   $('oM').onclick = () => { others = Math.max(picked.size ? 0 : 1, others - 1); local.set('opp', others); drawWho(); schedule(); };
   $('oP').onclick = () => { others = Math.min(9 - picked.size, others + 1); local.set('opp', others); drawWho(); schedule(); };
-  $('qStyle').onchange = () => { local.set('style', $('qStyle').value); schedule(); };
+  $('qStyle').onchange = () => { local.set('style', $('qStyle').value); drawSetupSummary(); schedule(); };
   $('qStyle').value = local.get('style', '40');
-  $('qSeat').onchange = () => { app.seat = $('qSeat').value; local.set('seat', app.seat); emit('seat'); schedule(); };
-  $('qPot').oninput = $('qCall').oninput = () => schedule(60);
+  $('qSeat').onchange = () => { app.seat = $('qSeat').value; local.set('seat', app.seat); emit('seat'); drawSetupSummary(); schedule(); };
+  on('seat', drawSetupSummary);
+  let basePot = null; // pot before their bet, when a "They bet" chip is used
+  $('qPot').oninput = () => { basePot = null; schedule(60); };
+  $('qCall').oninput = () => { basePot = null; schedule(60); };
+  $('qBetChips').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    haptic();
+    const f = +b.dataset.f;
+    if (basePot === null) basePot = Math.max(0, (+$('qPot').value || 0) - (+$('qCall').value || 0));
+    if (!basePot) { $('qPot').focus(); $('qPot').placeholder = 'Enter the pot first'; return; }
+    const bet = Math.round(basePot * f);
+    $('qPot').value = basePot + bet;
+    $('qCall').value = bet || '';
+    $('qBetChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b && f > 0));
+    schedule(30);
+  });
   $('qBack').onclick = () => {
     let i = -1;
     for (let j = 6; j >= 0; j--) if (cards[j] !== null) { i = j; break; }
@@ -290,6 +316,8 @@ export function initOdds() {
   $('qNew').onclick = () => {
     cards.fill(null); active = 0;
     $('qPot').value = $('qCall').value = '';
+    basePot = null;
+    $('qBetChips').querySelectorAll('button').forEach((x) => x.classList.remove('on'));
     before = 'fold';
     [...$('qPre').children].forEach((x) => x.classList.toggle('on', x.dataset.v === 'fold'));
     drawCards(); emit('cards'); schedule();

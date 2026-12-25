@@ -1,4 +1,4 @@
-import { $, esc, on, STYLES, AGGR, styleOf, aggrOf } from './app.js';
+import { $, esc, on, STYLES, AGGR, styleOf, aggrOf, toast } from './app.js';
 import { data, save, remove } from './store.js';
 
 let editing = null; // player id or null for new
@@ -59,6 +59,7 @@ export function initPlayers() {
     if (!name) return;
     const old = data.players.find((p) => p.id === editing);
     await save('players', { ...(old || {}), id: editing || undefined, name, notes: $('pNotes').value.trim(), style: form.style, aggr: form.aggr, updated: Date.now() });
+    toast(old ? `${name} updated` : `${name} added. Tap them under "In the hand" on the Odds tab.`);
     closeForm();
   });
   $('pList').addEventListener('click', (e) => {
@@ -69,6 +70,7 @@ export function initPlayers() {
       // Second tap confirms, so a stray tap can't delete notes.
       if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Tap again to delete'; setTimeout(() => { b.classList.remove('arm'); b.textContent = 'Delete'; }, 3000); return; }
       remove('players', b.dataset.del);
+      toast('Player deleted');
     }
   });
   on('players', drawList);

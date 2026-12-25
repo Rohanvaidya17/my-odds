@@ -40,3 +40,33 @@ export const aggrOf = (p) => AGGR.find((a) => a.id === p.aggr) || AGGR[1];
 /** "+120" / "−45" with no currency symbol, so it works for any stakes. */
 export const signed = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(Math.round(x)).toLocaleString();
 export const amount = (x) => Math.round(x).toLocaleString();
+
+/* ---------- small feedback helpers ---------- */
+
+/** Short vibration on supporting phones (Android), if the user hasn't turned it off. */
+export function haptic(ms = 8) {
+  if (local.get('haptics', true)) navigator.vibrate?.(ms);
+}
+
+/**
+ * A short message at the bottom of the screen.
+ * @param {string} text plain text (never HTML)
+ * @param {{label?:string, onClick?:()=>void, ms?:number}} [o] optional action button
+ */
+export function toast(text, o = {}) {
+  const host = document.getElementById('toasts');
+  if (!host) return;
+  const t = document.createElement('div');
+  t.className = 'toast';
+  const span = document.createElement('span');
+  span.textContent = text;
+  t.append(span);
+  if (o.label) {
+    const b = document.createElement('button');
+    b.textContent = o.label;
+    b.onclick = () => { o.onClick?.(); t.remove(); };
+    t.append(b);
+  }
+  host.append(t);
+  setTimeout(() => t.remove(), o.ms ?? (o.label ? 10000 : 2600));
+}

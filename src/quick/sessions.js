@@ -1,4 +1,4 @@
-import { $, esc, on, signed, amount } from './app.js';
+import { $, esc, on, signed, amount, toast } from './app.js';
 import { data, save, remove, saveSettings } from './store.js';
 
 const invested = (s) => (s.buyins || []).reduce((a, b) => a + b, 0);
@@ -104,6 +104,7 @@ export function initSessions() {
     const game = $('sGame').value.trim();
     stackCheck = null;
     await save('sessions', { start: Date.now(), end: null, game, buyins: [buy], cashout: null });
+    toast('Session started. Good luck!');
     if (game !== data.settings.lastGame || buy !== +data.settings.lastBuyin) saveSettings({ lastGame: game, lastBuyin: buy });
   });
   $('sLive').addEventListener('click', async (e) => {
@@ -116,13 +117,15 @@ export function initSessions() {
     }
     if (e.target.id === 'sAdd') {
       const v = +$('sRebuy').value;
-      if (v > 0) await save('sessions', { ...s, buyins: [...(s.buyins || []), v] });
+      if (v > 0) { await save('sessions', { ...s, buyins: [...(s.buyins || []), v] }); toast(`Rebuy of ${amount(v)} added`); }
     }
     if (e.target.id === 'sEnd') {
       const v = $('sOut').value;
       if (v === '') { $('sOut').focus(); $('sOut').placeholder = 'Enter your cash-out first'; return; }
       stackCheck = null;
+      const res = +v - invested(s);
       await save('sessions', { ...s, end: Date.now(), cashout: +v });
+      toast(`Session saved: ${signed(res)}`);
     }
   });
   $('sPastF').addEventListener('submit', async (e) => {

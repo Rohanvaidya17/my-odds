@@ -254,3 +254,23 @@ body.q{min-height:100vh;background:radial-gradient(140% 60% at 50% 0,#17664a 0,v
 .kbd .k:disabled{opacity:.18}
 .kbd .k.sel{outline:3px solid #7fe0ae;outline-offset:-3px}
 .kbd .k:active{transform:scale(.94)}
+/* setup, chips, settings, toasts */
+.setup summary{display:flex;align-items:center;gap:10px;min-height:28px;list-style:none}
+.setup summary::-webkit-details-marker{display:none}
+.setup summary::after{content:'Change';margin-inline-start:auto;font-size:14px;color:var(--mute);text-decoration:underline}
+.setup[open] summary::after{content:'Done'}
+#qSetupSum{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chipsrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chipsrow .lab{margin:0 4px 0 0}
+.chipsrow button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:14px;font-weight:600}
+.chipsrow button.on{background:var(--card);color:#10251c}
+.chipsrow .clr{color:var(--mute);font-weight:400}
+.help svg{display:block;margin:auto}
+.linkrow{color:var(--ink);min-height:44px;display:flex;align-items:center}
+.danger{min-height:48px;border-radius:12px;border:1px solid rgba(226,72,61,.6);background:rgba(226,72,61,.12);color:#ffb3ab;font-weight:600;padding:6px 12px}
+.about{display:grid;gap:6px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+.about b{color:var(--ink);font-size:15px}
+.toasts{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;display:grid;justify-items:center;gap:8px;pointer-events:none;padding:0 12px}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:520px;background:#fbfaf6;color:#10251c;border-radius:14px;padding:10px 14px;font-size:15px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:tin .2s ease-out}
+.toast button{border:0;background:#10251c;color:#fff;border-radius:10px;min-height:36px;padding:0 12px;font-weight:600}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
