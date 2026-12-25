@@ -1,9 +1,9 @@
-# Publishes the app to GitHub Pages on every push to main.
-# One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+# Optional: publishes the app to GitHub Pages when run by hand (Actions tab →
+# "Deploy to GitHub Pages" → Run workflow). The app is hosted on Vercel, which
+# deploys every push by itself, so this doesn't run automatically.
+# To use it: repo Settings → Pages → Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
