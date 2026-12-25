@@ -225,3 +225,17 @@ body.q{min-height:100vh;background:radial-gradient(140% 60% at 50% 0,#17664a 0,v
 .nextc .r i u{display:block;height:100%;background:#c9d4ce}
 .nextc .r em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
 .nextc .suits{display:flex;gap:12px;font-size:15px}
+/* tutorial */
+.help{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.25);font-weight:700;font-size:16px;margin-inline-end:10px;flex:none}
+.qh{align-items:center}
+.guide{position:fixed;inset:0;z-index:20;background:rgba(3,15,11,.72);display:grid;align-items:end;justify-items:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.gcard{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#0f3d2d;border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.gtop{display:flex;justify-content:space-between;align-items:center}
+.gtop .linkbtn{font-size:15px;min-height:36px}
+.gcard h2{font-size:28px;margin:0}
+.gbody{display:grid;gap:10px}
+.gbody p{margin:0;font-size:16px;line-height:1.5}
+.gbody b{color:#fff}
+.gdots{display:flex;gap:6px;justify-content:center}
+.gdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}
+.gdots i.on{background:#fff}

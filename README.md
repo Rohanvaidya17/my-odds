@@ -15,7 +15,7 @@ npm run build     # static site in dist/, deploy anywhere
 
 ## My odds (phone app)
 
-`quick.html` is a phone-first app with four tabs:
+`quick.html` is a phone-first app with five tabs and a built-in tour (shown on first open; the ? button reopens it for the current tab):
 
 - **Odds:** tap your cards and the board and get your win % and a suggestion. Before the flop it comes from the seat charts; after the flop, from equity and pot odds. Pick saved players under "In the hand" and each one is simulated with their own range. A bet from a passive player is read as strong, and one from an aggressive player as wider.
 - **Players:** private notes on regulars: which hands they play (any, loose, normal, tight or very tight), how they bet, and free-text notes.

@@ -8,6 +8,7 @@ import { initPreflop } from './quick/preflop.js';
 import { initSessions } from './quick/sessions.js';
 import { initBackup } from './quick/backup.js';
 import { initTrain } from './quick/train.js';
+import { initGuide } from './quick/guide.js';
 
 const VIEWS = { odds: 'My odds', players: 'Players', preflop: 'Preflop', train: 'Learn', sessions: 'Sessions' };
 
@@ -35,3 +36,4 @@ route();
 $('sync').textContent = SYNC[status];
 buildRanking();
 connect();
+initGuide();

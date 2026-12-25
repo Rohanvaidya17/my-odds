@@ -18,7 +18,7 @@
 </head>
 <body class="q">
 <main>
-  <header class="qh"><h1 id="vTitle">My odds</h1><span id="sync" class="sync"></span><a href="./index.html">Full tool</a></header>
+  <header class="qh"><h1 id="vTitle">My odds</h1><span id="sync" class="sync"></span><button id="help" class="help" aria-label="How to use this screen">?</button><a href="./index.html">Full tool</a></header>
 
   <!-- ODDS -->
   <section id="v-odds" class="view">
@@ -142,6 +142,16 @@
     </details>
   </section>
 </main>
+
+<div id="guide" class="guide" role="dialog" aria-modal="true" aria-labelledby="gTitle" hidden>
+  <div class="gcard">
+    <div class="gtop"><span id="gCount" class="meta"></span><button id="gSkip" class="linkbtn">Close</button></div>
+    <h2 id="gTitle"></h2>
+    <div id="gBody" class="gbody"></div>
+    <div class="gdots" id="gDots"></div>
+    <div class="acts"><button id="gBack">Back</button><button id="gNext" class="go">Next</button></div>
+  </div>
+</div>
 
 <nav class="tabs" aria-label="Sections">
   <a href="#odds" data-t="odds"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>Odds</a>
