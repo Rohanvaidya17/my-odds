@@ -17,6 +17,18 @@ export const TABLES = {
     { id: 'BTN', name: 'Dealer (acts last)', short: 'Dealer', open: 42 },
     { id: 'SB', name: 'Small blind', short: 'Small blind', open: 36 },
   ],
+  // 11 to 20 players: far more people left to act behind you, so every seat
+  // plays tighter than at a normal table.
+  20: [
+    { id: 'UTG', name: 'First to act', short: '1st to act', open: 6 },
+    { id: 'UTG1', name: 'Early seats', short: 'Early', open: 7 },
+    { id: 'MP', name: 'Middle of the table', short: 'Middle', open: 9 },
+    { id: 'LJ', name: 'A few seats before the dealer', short: 'Few before dealer', open: 12 },
+    { id: 'HJ', name: 'Two seats right of the dealer', short: '2 before dealer', open: 16 },
+    { id: 'CO', name: 'Just right of the dealer', short: 'Before dealer', open: 21 },
+    { id: 'BTN', name: 'Dealer (acts last)', short: 'Dealer', open: 30 },
+    { id: 'SB', name: 'Small blind', short: 'Small blind', open: 25 },
+  ],
   6: [
     { id: 'LJ', name: 'First to act', short: '1st to act', open: 17 },
     { id: 'HJ', name: 'Second to act', short: '2nd', open: 21 },

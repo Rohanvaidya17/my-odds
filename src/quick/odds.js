@@ -5,11 +5,14 @@ import {
   flopOdds, nextCardOdds, SUIT_SYMBOLS as SYM,
 } from '../engine/index.js';
 import { cardFace } from '../ui/cardFace.js';
-import { $, esc, app, local, on, emit, styleOf, aggrOf, haptic } from './app.js';
+import { $, esc, app, local, on, emit, styleOf, aggrOf, haptic, toast } from './app.js';
 import { data } from './store.js';
 import { rangeFor, getScore } from './ranking.js';
 
-const SIMS = 30000, CHUNK = 6000;
+const CHUNK = 6000;
+// Big tables evaluate many more hands per deal, so use fewer deals (still accurate to about ±1%).
+const simsFor = (players) => (players > 10 ? 12000 : players > 6 ? 20000 : 30000);
+export const MAX_OTHERS = 19; // up to 20 players including you
 const cards = app.cards;
 let active = 0;
 let others = local.get('opp', 1);
@@ -72,8 +75,8 @@ function drawWho() {
   $('qWho').innerHTML = ps.length
     ? ps.map((p) => `<button data-p="${esc(p.id)}" class="${picked.has(p.id) ? 'on' : ''}" aria-pressed="${picked.has(p.id)}">${esc(p.name)}<small>${styleOf(p).short} · ${aggrOf(p).label.toLowerCase()}</small></button>`).join('')
     : '<span class="hint">Add the people you play with under Players, then tap them here.</span>';
-  $('oLab').textContent = picked.size ? 'Others in the hand' : 'Opponents';
-  $('styleLab').textContent = picked.size ? 'Others play' : 'They play';
+  $('oLab').textContent = picked.size ? 'Anyone else in the hand' : 'Other players in the hand';
+  $('styleLab').textContent = picked.size ? 'The others usually' : 'They usually';
   $('oN').textContent = others;
   $('styleBox').hidden = picked.size > 0 && others === 0;
   drawSetupSummary();
@@ -83,7 +86,7 @@ function drawSetupSummary() {
   const names = [...picked].map((id) => data.players.find((p) => p.id === id)?.name).filter(Boolean);
   const n = names.length + others;
   const style = $('qStyle').selectedOptions[0]?.textContent.replace(/ \(.*\)/, '').toLowerCase() || 'normal';
-  const who = names.length ? names.join(', ') + (others ? ` + ${others} more` : '') : `${n} opponent${n === 1 ? '' : 's'}, ${style}`;
+  const who = names.length ? names.join(', ') + (others ? ` + ${others} more` : '') : `${n} other player${n === 1 ? '' : 's'}, ${style}`;
   $('qSetupSum').textContent = `${seatName(app.seat)} · ${who}`;
 }
 
@@ -162,7 +165,7 @@ function run() {
     const r = runner.step(CHUNK);
     done += CHUNK;
     render(hero, board, r, plan.length, pending, notes);
-    if (done < SIMS) setTimeout(step, 0);
+    if (done < simsFor(plan.length + 1)) setTimeout(step, 0);
   };
   step();
 }
@@ -303,7 +306,16 @@ export function initOdds() {
     }
   });
   $('oM').onclick = () => { others = Math.max(picked.size ? 0 : 1, others - 1); local.set('opp', others); drawWho(); schedule(); };
-  $('oP').onclick = () => { others = Math.min(9 - picked.size, others + 1); local.set('opp', others); drawWho(); schedule(); };
+  $('oP').onclick = () => {
+    others = Math.min(MAX_OTHERS - picked.size, others + 1);
+    local.set('opp', others);
+    // More than 10 at the table: switch the seat charts to big-table mode.
+    if (others + picked.size + 1 > 10 && app.tableSize !== 20) {
+      app.tableSize = 20; local.set('size', 20); emit('tableSize');
+      toast('Big table: starting-hand advice switched to 11–20 players.');
+    }
+    drawWho(); schedule();
+  };
   $('qStyle').onchange = () => { local.set('style', $('qStyle').value); drawSetupSummary(); schedule(); };
   $('qStyle').value = local.get('style', '40');
   $('qSeat').onchange = () => { app.seat = $('qSeat').value; local.set('seat', app.seat); emit('seat'); drawSetupSummary(); schedule(); };

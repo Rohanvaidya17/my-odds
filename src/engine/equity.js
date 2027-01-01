@@ -42,24 +42,26 @@ export function createEquityRun(o) {
   const free = (c, k) => !dead[c] && stamp[c] !== k;
   const draw = (k) => { let c; do c = (rnd() * 52) | 0; while (!free(c, k)); stamp[c] = k; return c; };
 
-  const s = { dealt: 0, win: 0, tie: 0, equity: 0, skipped: 0, categories: new Float64Array(9) };
+  const s = { dealt: 0, win: 0, tie: 0, equity: 0, skipped: 0, widened: 0, categories: new Float64Array(9) };
   let k = 0;
 
   function step(n) {
     for (let i = 0; i < n; i++) {
       k++;
       // Range seats are dealt first so card removal is handled correctly.
-      let ok = true;
-      for (let p = 0; p < opp && ok; p++) {
+      // If a player's range has no hand left that fits the cards already out
+      // (likely when many players share a tight range), they get a random hand
+      // instead, so no deal is thrown away.
+      for (let p = 0; p < opp; p++) {
         const RG = seatRange[p];
         if (!RG) continue;
-        ok = false;
+        let got = false;
         for (let t = 0; t < 40; t++) {
           const r = ((rnd() * (RG.length / 2)) | 0) * 2, a = RG[r], b = RG[r + 1];
-          if (free(a, k) && free(b, k)) { stamp[a] = stamp[b] = k; VH[p * 2] = a; VH[p * 2 + 1] = b; ok = true; break; }
+          if (free(a, k) && free(b, k)) { stamp[a] = stamp[b] = k; VH[p * 2] = a; VH[p * 2 + 1] = b; got = true; break; }
         }
+        if (!got) { VH[p * 2] = draw(k); VH[p * 2 + 1] = draw(k); s.widened++; }
       }
-      if (!ok) { s.skipped++; continue; }
       if (exactSeat) { VH[0] = o.villainCards[0]; VH[1] = o.villainCards[1]; }
 
       for (let j = 0; j < board.length; j++) A[2 + j] = board[j];
@@ -87,7 +89,7 @@ export function createEquityRun(o) {
   function result() {
     const n = s.dealt || 1;
     return {
-      dealt: s.dealt, skipped: s.skipped,
+      dealt: s.dealt, skipped: s.skipped, widened: s.widened,
       equity: s.equity / n, win: s.win / n, tie: s.tie / n, lose: 1 - (s.win + s.tie) / n,
       categories: Array.from(s.categories, (x) => x / n),
     };

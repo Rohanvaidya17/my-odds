@@ -57,6 +57,7 @@
       <label>Your seat<select id="qSeat"></select></label>
       <div class="wide who"><span class="lab">In the hand</span><div id="qWho" class="chips"></div></div>
       <div class="opp"><span id="oLab">Other players</span><button id="oM" aria-label="Fewer">−</button><b id="oN">1</b><button id="oP" aria-label="More">+</button></div>
+      <span class="fine wide" style="margin:-4px 0 0">Count only players who haven't folded. Up to 19 others (20 players).</span>
       <label class="wide" id="styleBox"><span id="styleLab">They usually</span><select id="qStyle"><option value="100">Play any cards</option><option value="60">Play lots of hands</option><option value="40" selected>Average</option><option value="20">Play only good hands</option><option value="10">Play only great hands</option></select></label>
       </div>
     </details>
@@ -87,7 +88,7 @@
 
   <!-- PREFLOP -->
   <section id="v-preflop" class="view" hidden>
-    <div class="seg" id="fSize"><button data-v="9">7 to 10 players</button><button data-v="6">6 or fewer</button></div>
+    <div class="seg wrap" id="fSize"><button data-v="6">6 or fewer</button><button data-v="9">7 to 10 players</button><button data-v="20">11 to 20</button></div>
     <div class="seats" id="fSeat"></div>
     <div class="seg" id="fSit"><button data-v="open" class="on">Everyone folded to me</button><button data-v="raise">Someone raised</button></div>
     <div class="card" id="fSum"></div>
@@ -175,7 +176,7 @@
   <div class="gcard">
     <div class="gtop"><h2 id="sTitle" style="margin:0">Settings</h2><button id="sClose" class="linkbtn">Done</button></div>
     <div class="form" style="margin:0">
-      <div><span class="lab">How many players at your table</span><div class="seg" id="setSize"><button data-v="9">7 to 10 players</button><button data-v="6">6 or fewer</button></div></div>
+      <div><span class="lab">How many players at your table</span><div class="seg wrap" id="setSize"><button data-v="6">6 or fewer</button><button data-v="9">7 to 10</button><button data-v="20">11 to 20</button></div></div>
       <label>Players you don't know usually<select id="setStyle"><option value="100">Play any cards</option><option value="60">Play lots of hands</option><option value="40">Average</option><option value="20">Play only good hands</option><option value="10">Play only great hands</option></select></label>
       <label class="tog" style="font-size:16px;color:var(--ink)"><input type="checkbox" id="setHaptics"> Vibrate on taps (Android)</label>
       <div class="acts"><button id="setTour">Show the tour</button><button id="setBackup">Back up data</button></div>
